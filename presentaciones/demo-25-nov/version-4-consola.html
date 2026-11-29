@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Steward Agéntico · Demo</title>
+<!-- Tipografías: Bricolage Grotesque (títulos), Hanken Grotesk (texto), IBM Plex Mono (etiquetas de evidencia) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   TEMA: "Consola de auditoría"
+   Paleta tomada de la app (azul petróleo) y del símbolo de Banamex.
+   Cambia estas variables para cambiar todo el estilo.
+   =========================================== */
+:root {
+  --stage-bg: #060f14;
+  --slide-bg: #0b1a21;
+  --panel: #10242d;
+  --panel-2: #143039;
+  --line: rgba(160, 214, 222, 0.14);
+  --text: #eef5f6;
+  --muted: #9db3b8;
+  --teal: #5fc4cf;
+  --teal-deep: #2f7c85;
+  --red: #ff1b44;
+  --amber: #f4b860;
+  --green: #6fd3a0;
+  --font-display: 'Bricolage Grotesque', sans-serif;
+  --font-body: 'Hanken Grotesk', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --pad: 112px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   BASE OBLIGATORIA (viewport-base.css de la skill, completa)
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: var(--slide-bg, #fff); }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+  html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+  .deck-viewport { position: static; overflow: visible; background: #fff; }
+  .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+  .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   FONDO Y ATMÓSFERA
+   Retícula tenue + resplandor petróleo, como la pantalla de la app.
+   =========================================== */
+.slide {
+  font-family: var(--font-body);
+  color: var(--text);
+  background:
+    radial-gradient(ellipse 70% 60% at 85% 10%, rgba(47, 124, 133, 0.22), transparent 60%),
+    radial-gradient(ellipse 50% 50% at 0% 100%, rgba(255, 27, 68, 0.07), transparent 60%),
+    linear-gradient(rgba(160, 214, 222, 0.035) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, rgba(160, 214, 222, 0.035) 1px, transparent 1px) 0 0 / 64px 64px,
+    var(--slide-bg);
+}
+.inner { position: absolute; inset: 0; padding: 104px var(--pad) 130px; }
+
+/* ===========================================
+   PIE DE LÁMINA (logos + número)
+   =========================================== */
+.foot {
+  position: absolute; left: var(--pad); right: var(--pad); bottom: 44px;
+  display: flex; align-items: center; gap: 28px;
+  font-family: var(--font-mono); font-size: 18px; color: var(--muted); letter-spacing: 0.04em;
+}
+.foot .logos { display: flex; align-items: center; gap: 22px; }
+.foot .logos img { height: 30px; filter: brightness(0) invert(1); opacity: 0.75; }
+.foot .logos .tec { height: 34px; }
+.foot .rule { flex: 1; height: 1px; background: var(--line); }
+.foot .num::before { content: counter(lamina, decimal-leading-zero); }
+.deck-stage { counter-reset: lamina; }
+.slide { counter-increment: lamina; }
+
+/* ===========================================
+   TIPOGRAFÍA
+   =========================================== */
+.kicker {
+  font-family: var(--font-mono); font-size: 22px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--teal); display: flex; align-items: center; gap: 16px; margin-bottom: 30px;
+}
+.kicker::before { content: ""; width: 14px; height: 14px; background: var(--red); border-radius: 3px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 76px; line-height: 1.04; max-width: 1500px; }
+h2 em { font-style: normal; color: var(--teal); }
+h3 { font-size: 36px; font-weight: 600; line-height: 1.15; }
+p.lead { font-size: 32px; line-height: 1.45; color: var(--muted); max-width: 1300px; }
+.mono { font-family: var(--font-mono); }
+.pending {
+  font-family: var(--font-mono); color: var(--amber);
+  border: 2px dashed rgba(244, 184, 96, 0.6); border-radius: 10px; padding: 0 14px; white-space: nowrap; font-size: .8em;
+}
+
+/* ===========================================
+   ANIMACIONES DE ENTRADA (escalonadas)
+   =========================================== */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+.slide.visible .reveal { opacity: 1; transform: none; }
+.d1 { transition-delay: .08s; } .d2 { transition-delay: .18s; } .d3 { transition-delay: .28s; }
+.d4 { transition-delay: .38s; } .d5 { transition-delay: .48s; } .d6 { transition-delay: .58s; } .d7 { transition-delay: .68s; }
+
+/* ===========================================
+   MARCO DE NAVEGADOR para las capturas
+   =========================================== */
+.browser {
+  border-radius: 18px; overflow: hidden; background: #0e1b22;
+  border: 1px solid rgba(160, 214, 222, 0.22);
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0,0,0,.4);
+}
+.browser .bar {
+  height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 20px;
+  background: #13262f; border-bottom: 1px solid var(--line);
+}
+.browser .bar i { width: 14px; height: 14px; border-radius: 50%; background: #2c4650; display: block; }
+.browser .bar i:first-child { background: var(--red); }
+.browser .url {
+  margin-left: 18px; flex: 1; height: 32px; border-radius: 8px; background: #0b1a21;
+  font-family: var(--font-mono); font-size: 17px; color: var(--muted);
+  display: flex; align-items: center; padding: 0 16px; gap: 10px;
+}
+.browser .url b { color: var(--text); font-weight: 500; }
+.browser img { display: block; width: 100%; height: auto; max-height: none; }
+
+/* ===========================================
+   1 · PORTADA
+   =========================================== */
+.cover .simbolo {
+  position: absolute; right: -170px; top: 50%; width: 980px; transform: translateY(-50%) rotate(-8deg);
+  opacity: 0.95; filter: drop-shadow(0 40px 80px rgba(255, 27, 68, 0.25));
+}
+.cover .simbolo.reveal { transform: translateY(-46%) rotate(-20deg) scale(.92); transition-duration: 1.4s; }
+.cover.visible .simbolo.reveal { transform: translateY(-50%) rotate(-8deg); }
+.cover h1 { font-size: 150px; line-height: 0.92; max-width: 1100px; margin-top: 40px; }
+.cover h1 span { color: var(--teal); }
+.cover .sub { font-size: 40px; line-height: 1.35; color: var(--text); margin-top: 48px; max-width: 980px; }
+.cover .sub b { color: var(--red); font-weight: 700; }
+.cover .meta { position: absolute; left: var(--pad); bottom: 96px; display: flex; align-items: center; gap: 40px; }
+.cover .plate {
+  display: flex; align-items: center; gap: 36px; padding: 22px 34px; border-radius: 18px;
+  background: rgba(255,255,255,0.96);
+}
+.cover .plate img { height: 58px; }
+.cover .plate .tec { height: 74px; }
+.cover .plate .x { font-family: var(--font-mono); font-size: 30px; color: #6b8a91; }
+.cover .who { font-family: var(--font-mono); font-size: 22px; color: var(--muted); line-height: 1.6; }
+.cover .who b { color: var(--text); font-weight: 500; }
+
+/* ===========================================
+   2 · PROBLEMA: hallazgos que se escapan
+   =========================================== */
+.findings { margin-top: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 28px; max-width: 1600px; }
+.finding {
+  display: flex; align-items: center; gap: 26px; padding: 26px 30px; border-radius: 16px;
+  background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--red);
+}
+.finding .code { font-family: var(--font-mono); font-size: 22px; color: var(--red); min-width: 92px; }
+.finding .txt { font-size: 31px; line-height: 1.25; }
+.law { margin-top: 48px; font-family: var(--font-mono); font-size: 24px; color: var(--muted); }
+.law b { color: var(--teal); font-weight: 500; }
+
+/* ===========================================
+   3 · IMPACTO
+   =========================================== */
+.impact { display: grid; grid-template-columns: 1.15fr 1fr; gap: 80px; margin-top: 56px; align-items: start; }
+.vs { display: flex; align-items: flex-end; gap: 48px; }
+.big { font-family: var(--font-display); font-weight: 800; font-size: 250px; line-height: .82; color: var(--teal); letter-spacing: -0.04em; }
+.big small { font-size: 100px; }
+.vs .label { font-size: 28px; color: var(--muted); margin-top: 22px; line-height: 1.4; }
+.vs .manual { padding-bottom: 14px; }
+.vs .manual .v { font-family: var(--font-display); font-size: 64px; font-weight: 600; }
+.scenario { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 44px 48px; }
+.scenario .tag { font-family: var(--font-mono); font-size: 20px; color: var(--amber); letter-spacing: .12em; text-transform: uppercase; }
+.scenario .n { font-family: var(--font-display); font-size: 92px; font-weight: 800; margin: 14px 0 6px; color: var(--text); }
+.scenario p { font-size: 28px; line-height: 1.45; color: var(--muted); }
+.extra { margin-top: 64px; display: flex; gap: 22px; }
+.chip {
+  font-size: 26px; padding: 16px 26px; border-radius: 999px; background: rgba(95,196,207,.1);
+  border: 1px solid rgba(95,196,207,.35); color: var(--text);
+}
+
+/* ===========================================
+   4 · FRASE CENTRAL
+   =========================================== */
+.statement { display: flex; flex-direction: column; justify-content: center; }
+.statement h2 { font-size: 150px; line-height: .95; max-width: none; }
+.statement h2 .a { color: var(--muted); display: block; }
+.statement h2 .b { color: var(--text); display: block; }
+.statement h2 .b em { color: var(--red); font-style: normal; }
+.pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 84px; }
+.pillar { border-top: 3px solid var(--teal); padding-top: 26px; font-size: 30px; line-height: 1.38; }
+.pillar .mono { display: block; font-size: 20px; color: var(--teal); margin-bottom: 12px; letter-spacing: .1em; }
+
+/* ===========================================
+   5 · CÓMO FUNCIONA (flujo de 6 pasos)
+   =========================================== */
+.flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; margin-top: 48px; position: relative; }
+.flow::before { content: ""; position: absolute; left: 4%; right: 4%; top: 38px; height: 2px; background: linear-gradient(90deg, var(--teal), var(--red)); opacity: .6; }
+.step { position: relative; padding-right: 22px; }
+.step .dot {
+  width: 76px; height: 76px; border-radius: 20px; display: grid; place-items: center;
+  background: var(--panel-2); border: 2px solid var(--teal); font-family: var(--font-mono); font-size: 26px; color: var(--teal);
+  position: relative; z-index: 1;
+}
+.step.human .dot { border-color: var(--red); color: var(--red); background: #2a1219; }
+.step h3 { margin-top: 26px; font-size: 38px; }
+.step p { font-size: 23px; color: var(--muted); line-height: 1.4; margin-top: 10px; }
+.flow-shot { position: absolute; right: var(--pad); bottom: 120px; width: 1040px; }
+.flow-shot .browser img { height: 380px; object-fit: cover; object-position: top; }
+.flow-note { position: absolute; left: var(--pad); bottom: 160px; width: 520px; font-size: 28px; line-height: 1.45; color: var(--muted); }
+.flow-note b { color: var(--text); }
+
+/* ===========================================
+   6 · ARQUITECTURA (diagrama propio)
+   =========================================== */
+.arch { position: absolute; left: var(--pad); right: var(--pad); top: 270px; height: 640px; }
+.arch .box {
+  position: absolute; border-radius: 16px; background: var(--panel); border: 1px solid var(--line);
+  padding: 20px 24px;
+}
+.arch .box .t { font-family: var(--font-mono); font-size: 17px; letter-spacing: .1em; text-transform: uppercase; color: var(--teal); }
+.arch .box .n { font-family: var(--font-display); font-size: 30px; font-weight: 600; margin-top: 6px; line-height: 1.15; }
+.arch .box .s { font-size: 20px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+.arch .zone { position: absolute; border: 2px dashed rgba(95,196,207,.35); border-radius: 22px; }
+.arch .zone > .zt { position: absolute; top: -16px; left: 24px; padding: 0 12px; background: var(--slide-bg); font-family: var(--font-mono); font-size: 18px; color: var(--teal); letter-spacing: .08em; }
+.arch .zone.gpu { border-color: rgba(255,27,68,.45); }
+.arch .zone.gpu > .zt { color: var(--red); }
+.arch .graph { background: var(--panel-2); }
+.arch .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.arch .tools span { font-family: var(--font-mono); font-size: 15px; padding: 5px 10px; border-radius: 6px; background: rgba(95,196,207,.1); color: var(--text); }
+.arch svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; overflow: visible; pointer-events: none; }
+.arch .wl { font-family: var(--font-mono); font-size: 15px; fill: var(--muted); }
+.ci { position: absolute; left: var(--pad); right: var(--pad); bottom: 104px; display: flex; gap: 16px; align-items: center; font-family: var(--font-mono); font-size: 20px; color: var(--muted); }
+.ci span { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; }
+.ci .link { margin-left: auto; color: var(--teal); border-color: rgba(95,196,207,.4); }
+
+/* ===========================================
+   7 · DECISIONES (tarjetas decisión → por qué)
+   =========================================== */
+.decisions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 54px; }
+.dec { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 34px 34px 36px; min-height: 300px; }
+.dec .i { font-family: var(--font-mono); font-size: 20px; color: var(--red); }
+.dec h3 { font-size: 35px; margin: 14px 0 16px; }
+.dec p { font-size: 25px; line-height: 1.42; color: var(--muted); }
+.dec p b { color: var(--teal); font-weight: 600; }
+
+/* ===========================================
+   8 · DISEÑO INICIAL → CONSTRUIDO
+   =========================================== */
+.evo { display: grid; grid-template-columns: 900px 1fr; gap: 72px; margin-top: 44px; align-items: start; }
+.evo .old { background: #fff; border-radius: 16px; padding: 16px; position: relative; }
+.evo .old img { display: block; width: 100%; filter: grayscale(.6); opacity: .85; }
+.evo .old .lbl { position: absolute; top: -18px; left: 22px; background: var(--amber); color: #1a1205; font-family: var(--font-mono); font-size: 18px; padding: 6px 14px; border-radius: 8px; }
+.changes { display: flex; flex-direction: column; gap: 26px; }
+.change { padding: 28px 32px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); }
+.change .from-to { font-family: var(--font-display); font-size: 38px; font-weight: 600; }
+.change .from-to s { color: var(--muted); text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+.change .from-to .arr { color: var(--red); margin: 0 12px; }
+.change p { font-size: 24px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+
+/* ===========================================
+   9 · DEMO EN VIVO
+   =========================================== */
+.demo h2 { font-size: 130px; line-height: .9; }
+.demo .live { display: inline-flex; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 24px; color: var(--red); letter-spacing: .14em; margin-bottom: 30px; }
+.demo .live i { width: 18px; height: 18px; border-radius: 50%; background: var(--red); animation: pulse 1.6s infinite; display: block; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,27,68,.6); } 50% { box-shadow: 0 0 0 16px rgba(255,27,68,0); } }
+.demo .url { font-family: var(--font-mono); font-size: 34px; color: var(--teal); margin-top: 30px; }
+.demo ol { list-style: none; margin-top: 54px; counter-reset: paso; }
+.demo li { counter-increment: paso; font-size: 30px; padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; gap: 22px; width: 640px; }
+.demo li::before { content: counter(paso, decimal-leading-zero); font-family: var(--font-mono); color: var(--red); font-size: 22px; padding-top: 6px; }
+.demo .shot { position: absolute; right: -60px; top: 150px; width: 1180px; transform: perspective(2200px) rotateY(-9deg); }
+
+/* ===========================================
+   10 · HALLAZGO VERIFICABLE (captura anotada)
+   =========================================== */
+.verify .shot { position: absolute; left: var(--pad); top: 270px; width: 1180px; }
+.verify .shot img { height: 560px; object-fit: cover; object-position: left top; }
+.notes { position: absolute; right: var(--pad); top: 270px; width: 500px; display: flex; flex-direction: column; gap: 24px; }
+.note { padding: 26px 28px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); position: relative; }
+.note .k { font-family: var(--font-mono); font-size: 18px; color: var(--red); letter-spacing: .1em; }
+.note h3 { font-size: 30px; margin: 8px 0 8px; }
+.note p { font-size: 22px; color: var(--muted); line-height: 1.4; }
+.note code { font-family: var(--font-mono); color: var(--teal); font-size: 20px; }
+.pin { position: absolute; width: 48px; height: 48px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-family: var(--font-mono); font-size: 22px; font-weight: 600; box-shadow: 0 0 0 8px rgba(255,27,68,.25); z-index: 2; }
+
+/* ===========================================
+   11 · RESULTADOS (tarjetas de métricas)
+   =========================================== */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 50px; }
+.metric { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 34px 36px; min-height: 250px; position: relative; overflow: hidden; }
+.metric .v { font-family: var(--font-display); font-size: 104px; font-weight: 800; line-height: 1; color: var(--teal); letter-spacing: -.03em; }
+.metric .v small { font-size: 50px; }
+.metric .l { font-size: 27px; margin-top: 14px; line-height: 1.3; }
+.metric .c { font-family: var(--font-mono); font-size: 18px; color: var(--muted); margin-top: 10px; }
+.metric .bar { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--teal); }
+.metric.hl .v { color: var(--red); }
+.metric.hl .bar { background: var(--red); }
+.foot-note { margin-top: 28px; font-family: var(--font-mono); font-size: 20px; color: var(--muted); }
+
+/* ===========================================
+   12 · SEGURIDAD (3 columnas)
+   =========================================== */
+.safety { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 50px; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 36px 36px 30px; }
+.col .ic { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; background: rgba(255,27,68,.12); color: var(--red); font-family: var(--font-mono); font-size: 26px; }
+.col h3 { font-size: 40px; margin: 22px 0 18px; }
+.col ul { list-style: none; }
+.col li { font-size: 24px; line-height: 1.38; color: var(--text); padding: 11px 0 11px 30px; position: relative; border-top: 1px solid var(--line); }
+.col li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+.wip { margin-top: 30px; display: flex; gap: 18px; align-items: center; font-size: 24px; color: var(--muted); }
+.wip .mono { color: var(--amber); font-size: 20px; letter-spacing: .12em; }
+.wip span.it { padding: 10px 18px; border: 1px dashed rgba(244,184,96,.5); border-radius: 10px; color: var(--text); }
+
+/* ===========================================
+   13 · COSTO
+   =========================================== */
+.cost { display: grid; grid-template-columns: 520px 1fr; gap: 70px; margin-top: 50px; }
+.pilot { background: linear-gradient(160deg, rgba(95,196,207,.16), rgba(95,196,207,.03)); border: 1px solid rgba(95,196,207,.35); border-radius: 22px; padding: 40px 44px; }
+.pilot .tag { font-family: var(--font-mono); font-size: 20px; color: var(--teal); letter-spacing: .12em; }
+.pilot .v { font-family: var(--font-display); font-size: 118px; font-weight: 800; line-height: 1; margin: 18px 0 10px; }
+.pilot .v small { font-size: 46px; color: var(--muted); }
+.pilot p { font-size: 25px; color: var(--muted); line-height: 1.4; }
+table.t { width: 100%; border-collapse: collapse; font-size: 26px; }
+table.t th { text-align: left; font-family: var(--font-mono); font-size: 18px; font-weight: 500; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; padding: 0 0 16px; border-bottom: 1px solid var(--line); }
+table.t td { padding: 20px 0; border-bottom: 1px solid var(--line); }
+table.t td:last-child, table.t th:last-child { text-align: right; font-family: var(--font-mono); }
+table.t tr.total td { font-weight: 700; font-size: 32px; border-bottom: none; color: var(--teal); }
+.est { font-family: var(--font-mono); font-size: 18px; color: var(--amber); margin-top: 6px; }
+.phases { display: flex; gap: 0; margin-top: 46px; }
+.phase { flex: 1; padding: 20px 22px; background: var(--panel); border: 1px solid var(--line); font-size: 22px; line-height: 1.3; position: relative; }
+.phase:first-child { border-radius: 14px 0 0 14px; } .phase:last-child { border-radius: 0 14px 14px 0; }
+.phase .mono { display: block; font-size: 16px; color: var(--teal); margin-bottom: 6px; }
+.alt { margin-top: 26px; font-size: 24px; color: var(--muted); }
+.alt b { color: var(--text); }
+
+/* ===========================================
+   14 · CIERRE
+   =========================================== */
+.close .simbolo { position: absolute; left: 50%; top: 140px; width: 160px; transform: translateX(-50%); }
+.close .center { position: absolute; left: 0; right: 0; top: 340px; text-align: center; }
+.close h2 { font-size: 78px; max-width: 1500px; margin: 0 auto; line-height: 1.08; }
+.close h2 em { color: var(--red); }
+.close .ask { font-size: 32px; color: var(--muted); margin-top: 40px; }
+.close .ask b { color: var(--text); }
+.close .bottom { position: absolute; left: var(--pad); right: var(--pad); bottom: 80px; display: flex; align-items: center; justify-content: space-between; }
+.close .team { font-family: var(--font-mono); font-size: 21px; color: var(--muted); line-height: 1.6; }
+.close .team b { color: var(--teal); font-weight: 500; }
+.close .plate { display: flex; align-items: center; gap: 32px; padding: 20px 30px; border-radius: 16px; background: rgba(255,255,255,.96); }
+.close .plate img { height: 52px; } .close .plate .tec { height: 66px; }
+.close .plate .x { font-family: var(--font-mono); font-size: 26px; color: #6b8a91; }
+.close .gracias { font-family: var(--font-display); font-weight: 800; font-size: 64px; color: var(--teal); }
+
+/* ===========================================
+   CONTROLES FUERA DEL ESCENARIO + EDICIÓN EN LÍNEA
+   =========================================== */
+.progress { position: fixed; left: 0; bottom: 0; height: 4px; background: var(--red); z-index: 1000; transition: width .4s var(--ease); }
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle { position: fixed; top: 16px; left: 16px; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity .3s; border: 0; border-radius: 10px; padding: 10px 14px; font: 600 14px var(--font-body); background: var(--teal); color: #04161b; cursor: pointer; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+body.editing [data-edit] { outline: 1px dashed rgba(95,196,207,.5); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Modo edición (E)">Editar texto</button>
+<div class="progress" id="progress"></div>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- =========================================== 1 · PORTADA =========================================== -->
+<section class="slide cover active">
+  <!-- NOTAS: Presentarse en 10 s y pasar al problema. -->
+  <img class="simbolo reveal" src="recursos/banamex-simbolo.png" alt="">
+  <div class="inner">
+    <div class="kicker reveal d1">Equipo 1 · Demo · 25 nov 2026</div>
+    <h1 class="reveal d2">Data Steward <span>Agéntico</span></h1>
+    <p class="sub reveal d3">Revisión de facturas con IA que recomienda.<br><b>La persona decide.</b></p>
+  </div>
+  <div class="meta reveal d4">
+    <div class="plate">
+      <img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey">
+      <span class="x">×</span>
+      <img src="recursos/banamex-logo.svg" alt="Banamex">
+    </div>
+    <div class="who"><b>Tecnológico de Monterrey × Banamex</b><br>25 de noviembre de 2026</div>
+  </div>
+</section>
+
+<!-- =========================================== 2 · PROBLEMA =========================================== -->
+<section class="slide">
+  <!-- NOTAS: Cada uno de estos errores pasa hoy en una revisión manual. Son los que el sistema detecta siempre igual. -->
+  <div class="inner">
+    <div class="kicker reveal d1">El problema</div>
+    <h2 class="reveal d2">Revisar facturas a mano es lento, se escapan errores y <em>no deja rastro.</em></h2>
+    <div class="findings">
+      <div class="finding reveal d3"><span class="code">R-014</span><span class="txt">El total no cuadra con subtotal + IVA</span></div>
+      <div class="finding reveal d4"><span class="code">R-011</span><span class="txt">Tasa de IVA no válida</span></div>
+      <div class="finding reveal d5"><span class="code">R-001</span><span class="txt">Falta el RFC del emisor</span></div>
+      <div class="finding reveal d6"><span class="code">R-015</span><span class="txt">Factura duplicada</span></div>
+    </div>
+    <p class="law reveal d7">Cada factura debe cumplir el <b>CFF art. 29-A</b> y el <b>Anexo 20</b> del SAT · y no venir de un proveedor en la <b>lista 69-B</b>.</p>
+  </div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 4 · LA SOLUCIÓN EN UNA FRASE =========================================== -->
+<section class="slide">
+  <!-- NOTAS: Este es el principio de todo el diseño. Repetirlo al cerrar. -->
+  <div class="inner statement">
+    <div class="kicker reveal d1">La solución</div>
+    <h2 class="reveal d2"><span class="a">El agente recomienda.</span><span class="b">La persona <em>decide.</em></span></h2>
+    <div class="pillars">
+      <div class="pillar reveal d3"><span class="mono">EVIDENCIA</span>Cada hallazgo trae evidencia, regla y versión</div>
+      <div class="pillar reveal d4"><span class="mono">BITÁCORA</span>Todo queda registrado: cada paso y cada decisión</div>
+      <div class="pillar reveal d5"><span class="mono">SIN PAGOS</span>El agente no puede liberar pagos: no existe esa herramienta</div>
+    </div>
+  </div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 5 · CÓMO FUNCIONA =========================================== -->
+<section class="slide">
+  <!-- NOTAS: Recorrer los 6 pasos de izquierda a derecha. El XML CFDI se lee con código, sin modelo, en 5 s. -->
+  <div class="inner">
+    <div class="kicker reveal d1">Cómo funciona</div>
+    <h2 class="reveal d2">De la factura a la decisión, <em>en seis pasos.</em></h2>
+    <div class="flow">
+      <div class="step reveal d2"><div class="dot">01</div><h3>Subir</h3><p>Directo a S3 con URL prefirmada</p></div>
+      <div class="step reveal d3"><div class="dot">02</div><h3>Leer</h3><p>Qwen3-VL (imagen o PDF) o XML sin modelo</p></div>
+      <div class="step reveal d4"><div class="dot">03</div><h3>Validar</h3><p>21 reglas + políticas por RAG</p></div>
+      <div class="step reveal d5"><div class="dot">04</div><h3>Explicar</h3><p>El redactor cita evidencia y regla</p></div>
+      <div class="step human reveal d6"><div class="dot">05</div><h3>Decidir</h3><p>El analista acepta, rechaza o escala</p></div>
+      <div class="step reveal d7"><div class="dot">06</div><h3>Auditar</h3><p>Bitácora con fecha y autor</p></div>
+    </div>
+  </div>
+  <p class="flow-note reveal d5">Acepta <b>XML CFDI 4.0, PDF, JPG y PNG</b>. El grafo se <b>detiene</b> en el paso 5 hasta que una persona decide.</p>
+  <div class="flow-shot reveal d6">
+    <div class="browser"><div class="bar"><i></i><i></i><i></i><div class="url">🔒 <b>dev.cem-steward.online</b>/subir</div></div><img src="recursos/captura-subir-caso.png" alt="Pantalla para subir un caso"></div>
+  </div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 6 · ARQUITECTURA =========================================== -->
+<section class="slide">
+  <!-- NOTAS: El modelo nunca toca la base: todo pasa por el MCP con la identidad del usuario. Los modelos corren en GPU del equipo por Tailscale. -->
+  <div class="inner">
+    <div class="kicker reveal d1">Arquitectura</div>
+    <h2 class="reveal d2" style="font-size:56px; max-width:none">Dos grafos de agentes, datos solo por MCP, <em>modelos locales.</em></h2>
+  </div>
+  <div class="arch reveal d3">
+    <!-- Cables del diagrama (coordenadas en px del contenedor de 1696×640) -->
+    <svg class="wires" viewBox="0 0 1696 640" preserveAspectRatio="none">
+      <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5fc4cf"/></marker>
+      <marker id="ahr" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff1b44"/></marker></defs>
+      <path d="M230 150 L300 150" stroke="#5fc4cf" stroke-width="2.5" fill="none" marker-end="url(#ah)"/>
+      <text class="wl" x="236" y="136">HTTPS</text>
+      <path d="M540 150 L600 150" stroke="#5fc4cf" stroke-width="2.5" fill="none" marker-end="url(#ah)"/>
+      <path d="M1100 250 L1170 250" stroke="#5fc4cf" stroke-width="2.5" fill="none" marker-end="url(#ah)"/>
+      <text class="wl" x="1104" y="236">MCP</text>
+      <path d="M1440 170 L1490 120" stroke="#5fc4cf" stroke-width="2.5" fill="none" marker-end="url(#ah)"/>
+      <path d="M1440 330 L1490 370" stroke="#5fc4cf" stroke-width="2.5" fill="none" marker-end="url(#ah)"/>
+      <path d="M850 420 L850 500" stroke="#ff1b44" stroke-width="2.5" stroke-dasharray="7 6" fill="none" marker-end="url(#ahr)"/>
+      <text class="wl" x="866" y="470">Tailscale</text>
+    </svg>
+
+    <div class="box" style="left:0; top:80px; width:230px; height:140px;"><div class="t">Usuario</div><div class="n">Analista</div><div class="s">Navegador</div></div>
+    <div class="box" style="left:300px; top:80px; width:240px; height:140px;"><div class="t">Frontend</div><div class="n">React · Vite</div><div class="s">Vercel</div></div>
+
+    <div class="zone" style="left:600px; top:20px; width:500px; height:400px;"><span class="zt">EC2 · Docker Compose · Caddy</span></div>
+    <div class="box" style="left:625px; top:50px; width:450px; height:96px;"><div class="t">API</div><div class="n">FastAPI</div></div>
+    <div class="box graph" style="left:625px; top:160px; width:450px; height:112px;"><div class="t">Grafo de casos · LangGraph</div><div class="s" style="color:var(--text);font-size:22px">extractor → validador → redactor <span style="color:var(--red)">⏸ decisión humana</span></div></div>
+    <div class="box graph" style="left:625px; top:286px; width:450px; height:112px;"><div class="t">Grafo del chat · LangGraph</div><div class="s" style="color:var(--text);font-size:22px">agente que planea → gobernanza · casos · analista</div></div>
+
+    <div class="box" style="left:1170px; top:110px; width:270px; height:290px;"><div class="t">Servidor MCP</div><div class="n">8 herramientas de solo lectura</div><div class="s">identidad firmada en cada llamada</div>
+      <div class="tools"><span>consultar_caso</span><span>buscar_politicas</span><span>obtener_metrica</span><span>+5</span></div></div>
+
+    <div class="box" style="left:1490px; top:40px; width:206px; height:150px;"><div class="t">AWS RDS</div><div class="n">PostgreSQL + pgvector</div></div>
+    <div class="box" style="left:1490px; top:330px; width:206px; height:110px;"><div class="t">AWS S3</div><div class="n">Archivos</div></div>
+
+    <div class="zone gpu" style="left:600px; top:500px; width:840px; height:130px;"><span class="zt">Laptops con GPU del equipo · Ollama</span></div>
+    <div class="box" style="left:625px; top:525px; width:390px; height:86px; padding:14px 22px;"><div class="n" style="font-size:26px;margin:0">qwen3-vl:4b-instruct</div><div class="s" style="margin-top:2px">visión y chat</div></div>
+    <div class="box" style="left:1030px; top:525px; width:390px; height:86px; padding:14px 22px;"><div class="n" style="font-size:26px;margin:0">embeddinggemma:300m</div><div class="s" style="margin-top:2px">embeddings del RAG</div></div>
+  </div>
+  <div class="ci reveal d5"><span>Terraform</span><span>GitHub Actions</span><span>GHCR</span><span>tarea → dev → main</span><span class="link">↗ dev.cem-steward.online</span></div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 7 · POR QUÉ ASÍ =========================================== -->
+<section class="slide">
+  <!-- NOTAS: Cada decisión se tomó por medición o por un riesgo concreto, no por moda. -->
+  <div class="inner">
+    <div class="kicker reveal d1">Por qué la diseñamos así</div>
+    <h2 class="reveal d2" style="font-size:64px">Cada decisión responde a un <em>riesgo concreto.</em></h2>
+    <div class="decisions">
+      <div class="dec reveal d2"><div class="i">01</div><h3>Reglas en código, no en el modelo</h3><p>Resultados repetibles y auditables: <b>39/39</b> en evaluación.</p></div>
+      <div class="dec reveal d3"><div class="i">02</div><h3>Datos solo por el MCP</h3><p>El modelo nunca toca la base; cada llamada lleva la <b>identidad del usuario</b>.</p></div>
+      <div class="dec reveal d4"><div class="i">03</div><h3>Modelos locales</h3><p>Las facturas <b>no salen</b> de la infraestructura; sin costo por token.</p></div>
+      <div class="dec reveal d5"><div class="i">04</div><h3>Qwen3-VL en lugar de Gemma3</h3><p>Elegido por medición: <b>95.8 %</b> contra 68.3 % de precisión.</p></div>
+      <div class="dec reveal d6"><div class="i">05</div><h3>El modelo planea, el código valida</h3><p>El asistente <b>no inventa datos</b>: redacta solo con lo que devuelve la herramienta.</p></div>
+      <div class="dec reveal d7"><div class="i">06</div><h3>Pausa para la decisión humana</h3><p>El grafo se <b>detiene</b> hasta que el analista decide.</p></div>
+    </div>
+  </div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 8 · DISEÑO INICIAL → CONSTRUIDO =========================================== -->
+<section class="slide">
+  <!-- NOTAS: Lámina opcional. Muestra que la arquitectura se ajustó con datos y con el presupuesto real. -->
+  <div class="inner">
+    <div class="kicker reveal d1">Lo que aprendimos</div>
+    <h2 class="reveal d2" style="font-size:64px">Del diseño inicial a <em>lo que construimos.</em></h2>
+    <div class="evo">
+      <div class="old reveal d3"><span class="lbl">Diseño inicial · octubre</span><img src="recursos/arquitectura.webp" alt="Diagrama del diseño inicial"></div>
+      <div class="changes">
+        <div class="change reveal d4"><div class="from-to"><s>ALB</s><span class="arr">→</span>Caddy + IP elástica</div><p>Ahorro de créditos: el balanceador cobra aunque el lab esté apagado.</p></div>
+        <div class="change reveal d5"><div class="from-to"><s>LSTM</s><span class="arr">→</span>Asistente con pasos visibles</div><p>Cambio de alcance pedido por el socio formador.</p></div>
+        <div class="change reveal d6"><div class="from-to"><s>Gemma3</s><span class="arr">→</span>Qwen3-VL</div><p>Decidido por medición en 39 facturas.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 9 · DEMO EN VIVO =========================================== -->
+<section class="slide demo">
+  <!-- NOTAS: Usar facturas que no se hayan subido (R-015 marca duplicados). Plan B: video de respaldo. -->
+  <div class="inner">
+    <div class="live reveal d1"><i></i>EN VIVO</div>
+    <h2 class="reveal d2">Demo<br>en vivo</h2>
+    <div class="url reveal d3">dev.cem-steward.online</div>
+    <ol>
+      <li class="reveal d3">Factura correcta</li>
+      <li class="reveal d4">Total que no cuadra</li>
+      <li class="reveal d5">Campo faltante</li>
+      <li class="reveal d6">Decisión y bitácora</li>
+      <li class="reveal d7">Preguntas al asistente</li>
+    </ol>
+  </div>
+  <div class="shot reveal d4">
+    <div class="browser"><div class="bar"><i></i><i></i><i></i><div class="url">🔒 <b>dev.cem-steward.online</b>/casos</div></div><img src="recursos/captura-bandeja-chat.png" alt="Bandeja de casos con el asistente"></div>
+  </div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 10 · HALLAZGO VERIFICABLE =========================================== -->
+<section class="slide verify">
+  <!-- NOTAS: El analista ve el documento original junto a cada hallazgo. Nada se acepta "porque lo dijo la IA". -->
+  <div class="inner">
+    <div class="kicker reveal d1">Transparencia</div>
+    <h2 class="reveal d2" style="font-size:64px">Cada hallazgo <em>se puede verificar.</em></h2>
+  </div>
+  <div class="shot reveal d3">
+    <div class="browser"><div class="bar"><i></i><i></i><i></i><div class="url">🔒 <b>dev.cem-steward.online</b>/casos/F-1115</div></div><img src="recursos/captura-detalle-hallazgos.png" alt="Detalle del caso con hallazgos"></div>
+  </div>
+  <span class="pin reveal d4" style="left:330px; top:450px">1</span>
+  <span class="pin reveal d5" style="left:1170px; top:700px">2</span>
+  <span class="pin reveal d6" style="left:1170px; top:790px">3</span>
+  <div class="notes">
+    <div class="note reveal d4"><div class="k">01</div><h3>Documento original al lado</h3><p>El analista compara lo leído con la factura.</p></div>
+    <div class="note reveal d5"><div class="k">02</div><h3>Regla, versión y política</h3><p><code>R-011 v2.0 · P-002 v3.0 §4</code>: IVA de 10 % no admitido.</p></div>
+    <div class="note reveal d6"><div class="k">03</div><h3>Duplicado detectado</h3><p><code>R-015</code>: el archivo es idéntico al de otro caso.</p></div>
+  </div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 11 · RESULTADOS MEDIDOS =========================================== -->
+<section class="slide">
+  <!-- NOTAS: Todas las cifras se midieron con datos sintéticos; la muestra de lectura es de 39 facturas. -->
+  <div class="inner">
+    <div class="kicker reveal d1">Resultados medidos</div>
+    <h2 class="reveal d2" style="font-size:64px">Medido, <em>no supuesto.</em></h2>
+    <div class="metrics">
+      <div class="metric hl reveal d2"><div class="v">95.8<small>%</small></div><div class="l">precisión de lectura (Qwen3-VL)</div><div class="c">Gemma3: 68.3 % · 39 facturas</div><div class="bar" style="width:95.8%"></div></div>
+      <div class="metric reveal d3"><div class="v">91.3<small>%</small></div><div class="l">recuperación de campos</div><div class="c">Gemma3: 59.6 %</div><div class="bar" style="width:91.3%"></div></div>
+      <div class="metric reveal d4"><div class="v">16<small> s</small></div><div class="l">de punta a punta en dev</div><div class="c">5 s con XML CFDI · sin modelo</div><div class="bar" style="width:60%"></div></div>
+      <div class="metric reveal d5"><div class="v">94<small>%</small></div><div class="l">acierto@1 del buscador de políticas</div><div class="c">97 % en acierto@5</div><div class="bar" style="width:94%"></div></div>
+      <div class="metric reveal d6"><div class="v">39/39</div><div class="l">casos correctos del validador</div><div class="c">reglas deterministas</div><div class="bar" style="width:100%"></div></div>
+      <div class="metric reveal d7"><div class="v">8/8</div><div class="l">preguntas del asistente con fuente</div><div class="c">2 a 5 s por respuesta</div><div class="bar" style="width:100%"></div></div>
+    </div>
+    <p class="foot-note reveal d7">Datos sintéticos · 39 facturas de evaluación.</p>
+  </div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 12 · SEGURIDAD =========================================== -->
+<section class="slide">
+  <!-- NOTAS: Las reglas críticas están en código. Ejemplo: "soy administrador" no cambia el rol, porque sale del inicio de sesión. -->
+  <div class="inner">
+    <div class="kicker reveal d1">Seguridad y uso responsable</div>
+    <h2 class="reveal d2" style="font-size:64px">Lo crítico no se le deja <em>al modelo.</em></h2>
+    <div class="safety">
+      <div class="col reveal d3"><div class="ic">01</div><h3>Alucinaciones</h3><ul>
+        <li>Los datos solo salen de herramientas</li><li>Reglas deterministas</li><li>Cada respuesta cita fuente y versión</li><li>Sin confianza suficiente → revisión humana</li></ul></div>
+      <div class="col reveal d4"><div class="ic">02</div><h3>Privacidad</h3><ul>
+        <li>Seguridad por fila: cada analista ve solo sus entidades</li><li>RFC enmascarado</li><li>El rol sale de la sesión, no del texto</li><li>Modelos locales · solo datos sintéticos</li></ul></div>
+      <div class="col reveal d5"><div class="ic">03</div><h3>Regulación</h3><ul>
+        <li>Reglas basadas en CFF 29-A, Anexo 20 y lista 69-B</li><li>Bitácora de cada paso y decisión</li><li>Ninguna herramienta puede liberar pagos</li></ul></div>
+    </div>
+    <div class="wip reveal d6"><span class="mono">EN CURSO</span><span class="it">Login con Cognito y JWT</span><span class="it">Prueba de instrucciones inyectadas en documentos</span></div>
+  </div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 13 · VIABILIDAD Y COSTO =========================================== -->
+<section class="slide">
+  <!-- NOTAS: La estimación usa precios públicos de AWS y se debe validar. La GPU es el costo principal; con servidores propios del banco, los datos no salen. -->
+  <div class="inner">
+    <div class="kicker reveal d1">Viabilidad y costo</div>
+    <h2 class="reveal d2" style="font-size:64px">Barato de probar, <em>realista de operar.</em></h2>
+    <div class="cost">
+      <div class="pilot reveal d3"><div class="tag">PILOTO · REAL</div><div class="v">11–13<small> USD</small></div><p>En AWS durante 2 semanas, con alertas de gasto.</p></div>
+      <div class="reveal d4">
+        <table class="t">
+          <tr><th>Producción · componente</th><th>Supuesto</th><th>USD/mes</th></tr>
+          <tr><td>GPU para modelos (g5.xlarge)</td><td>10 h × 22 días</td><td>≈ 220</td></tr>
+          <tr><td>API y MCP (EC2 t3.medium)</td><td>24/7</td><td>≈ 30</td></tr>
+          <tr><td>PostgreSQL (RDS) + S3</td><td>24/7</td><td>≈ 25</td></tr>
+          <tr class="total"><td>Total</td><td></td><td>≈ 275</td></tr>
+        </table>
+        <div class="est">Estimación con precios públicos de AWS · por validar</div>
+      </div>
+    </div>
+    <div class="phases reveal d5">
+      <div class="phase"><span class="mono">FASE 1</span>Piloto controlado con analistas</div>
+      <div class="phase"><span class="mono">FASE 2</span>Línea base y metas</div>
+      <div class="phase"><span class="mono">FASE 3</span>Integración con el ERP</div>
+      <div class="phase"><span class="mono">FASE 4</span>Producción</div>
+    </div>
+    <p class="alt reveal d6"><b>Alternativa:</b> los mismos modelos en servidores propios del banco, para que los datos no salgan.</p>
+  </div>
+  <div class="foot"><div class="logos"><img class="tec" src="recursos/tec-logo.svg" alt=""><img src="recursos/banamex-logo.svg" alt=""></div><div class="rule"></div><span>Data Steward Agéntico</span><span class="num"></span></div>
+</section>
+
+<!-- =========================================== 14 · CIERRE =========================================== -->
+<section class="slide close">
+  <!-- NOTAS: Cerrar con la petición concreta: un piloto con analistas de cuentas por pagar. -->
+  <img class="simbolo reveal d1" src="recursos/banamex-simbolo.png" alt="">
+  <div class="center">
+    <h2 class="reveal d2">Cada factura revisada en segundos, con evidencia y rastro de auditoría. <em>La IA no decide: ayuda a decidir mejor.</em></h2>
+    <p class="ask reveal d3">Proponemos <b>un piloto con analistas de cuentas por pagar</b> y facturas reales autorizadas.</p>
+  </div>
+  <div class="bottom reveal d4">
+    <div class="team"><b>Equipo 1</b> · Juan Pablo · Iris · Mario · Carlos Delgado<br>Carlos Ramos · Yael · Mauricio · <b>dev.cem-steward.online</b></div>
+    <div class="gracias">Gracias</div>
+    <div class="plate"><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="x">×</span><img src="recursos/banamex-logo.svg" alt="Banamex"></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+/* ===========================================
+   CONTROLADOR DE LA PRESENTACIÓN
+   Escala el escenario 1920×1080, navegación con teclado, rueda y toque.
+   =========================================== */
+class SlidePresentation {
+  constructor() {
+    this.slides = document.querySelectorAll('.slide');
+    this.stage = document.getElementById('deckStage');
+    this.progress = document.getElementById('progress');
+    this.current = 0;
+    this.lock = false;
+    this.scale(); window.addEventListener('resize', () => this.scale());
+    this.keys(); this.touch(); this.wheel();
+    this.show(0);
+  }
+  scale() {
+    const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+    this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+  }
+  keys() {
+    document.addEventListener('keydown', e => {
+      if (e.target.isContentEditable) return;
+      if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+      if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+      if (e.key === 'Home') this.show(0);
+      if (e.key === 'End') this.show(this.slides.length - 1);
+    });
+  }
+  touch() {
+    let x = null;
+    addEventListener('touchstart', e => { x = e.touches[0].clientX; }, { passive: true });
+    addEventListener('touchend', e => { if (x === null) return; const d = e.changedTouches[0].clientX - x; if (Math.abs(d) > 50) this.show(this.current + (d < 0 ? 1 : -1)); x = null; });
+  }
+  wheel() {
+    addEventListener('wheel', e => { if (this.lock || document.body.classList.contains('editing')) return; this.lock = true; this.show(this.current + (e.deltaY > 0 ? 1 : -1)); setTimeout(() => this.lock = false, 700); }, { passive: true });
+  }
+  show(i) {
+    this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+    this.slides.forEach((s, k) => { s.classList.toggle('active', k === this.current); s.classList.toggle('visible', k === this.current); });
+    this.progress.style.width = ((this.current + 1) / this.slides.length * 100) + '%';
+  }
+}
+new SlidePresentation();
+
+/* ===========================================
+   EDICIÓN EN LÍNEA (tecla E o esquina superior izquierda)
+   Guarda en localStorage; Ctrl+S descarga el HTML editado.
+   =========================================== */
+const editor = {
+  isActive: false,
+  key: 'ds-v4-13l-edits',
+  targets: () => document.querySelectorAll('.slide h1, .slide h2, .slide h3, .slide p, .slide li, .slide td, .slide .pending, .slide .txt, .slide .l, .slide .c, .slide .pillar'),
+  toggleEditMode() {
+    this.isActive = !this.isActive;
+    document.body.classList.toggle('editing', this.isActive);
+    document.getElementById('editToggle').classList.toggle('active', this.isActive);
+    this.targets().forEach(el => { el.contentEditable = this.isActive; el.toggleAttribute('data-edit', this.isActive); });
+    if (!this.isActive) this.save();
+  },
+  save() { try { localStorage.setItem(this.key, JSON.stringify([...this.targets()].map(e => e.innerHTML))); } catch (e) {} },
+  load() { try { const d = JSON.parse(localStorage.getItem(this.key) || 'null'); if (d) this.targets().forEach((e, i) => { if (d[i] != null) e.innerHTML = d[i]; }); } catch (e) {} },
+  download() {
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'version-4-consola.html'; a.click();
+  }
+};
+editor.load();
+const editToggle = document.getElementById('editToggle'), hotzone = document.querySelector('.edit-hotzone');
+let hideT = null;
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideT); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideT = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideT));
+editToggle.addEventListener('mouseleave', () => { hideT = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+document.addEventListener('keydown', e => {
+  if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggleEditMode();
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); editor.save(); editor.download(); }
+});
+</script>
+</body>
+</html>

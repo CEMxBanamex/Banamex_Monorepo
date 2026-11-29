@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Steward Agéntico</title>
+
+<!-- Fuentes: Archivo (titulares, ancho variable), Nunito (texto), JetBrains Mono (etiquetas) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   TEMA (Swiss Modern): cambia estas variables
+   para cambiar toda la paleta y la tipografía
+   =========================================== */
+:root {
+    --paper: #f6f5f0;        /* fondo claro */
+    --paper-2: #ebe9e1;      /* fondo de barras y placas */
+    --white: #ffffff;
+    --ink: #003746;          /* azul petróleo: texto y estructura */
+    --ink-soft: #3d6270;     /* texto secundario */
+    --red: #ff1b44;          /* acento Banamex */
+    --blue: #0658a6;         /* apoyo puntual (Tec): supuestos y estado */
+    --hair: rgba(0, 55, 70, 0.10);   /* retícula visible */
+    --rule: rgba(0, 55, 70, 0.28);
+
+    --f-display: 'Archivo', 'Helvetica Neue', sans-serif;
+    --f-body: 'Nunito', 'Helvetica Neue', sans-serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --stage-bg: #0c1c22;     /* color de las franjas fuera del escenario */
+    --slide-bg: var(--paper);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   ESCENARIO FIJO 1920x1080 (viewport-base.css completo)
+   =========================================== */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide {
+        position: relative; display: block !important; visibility: visible !important;
+        opacity: 1 !important; pointer-events: auto !important;
+        width: 1920px; height: 1080px; break-after: page; page-break-after: always;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   BASE TIPOGRÁFICA
+   =========================================== */
+.slide {
+    font-family: var(--f-body);
+    font-size: 30px;
+    line-height: 1.32;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 {
+    font-family: var(--f-display);
+    font-weight: 800;
+    font-variation-settings: 'wdth' 92;
+    letter-spacing: -0.02em;
+    word-spacing: 0.07em;
+    line-height: 1.0;
+}
+.mono, .lbl {
+    font-family: var(--f-mono);
+    font-weight: 600;
+    font-size: 22px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.lbl { color: var(--ink-soft); }
+.red { color: var(--red); }
+b, strong { font-weight: 800; }
+
+/* ===========================================
+   RETÍCULA VISIBLE: 12 columnas, margen 80
+   =========================================== */
+.slide::before {
+    content: '';
+    position: absolute;
+    left: 80px; top: 0; width: 1760px; height: 1080px;
+    background-image: linear-gradient(to right, var(--hair) 1px, transparent 1px);
+    background-size: calc(1760px / 12) 100%;
+    background-position: calc(1760px / 12) 0;   /* solo líneas interiores */
+    pointer-events: none;
+}
+.slide::after {   /* línea de base inferior */
+    content: '';
+    position: absolute;
+    left: 80px; right: 80px; bottom: 76px; height: 1px;
+    background: var(--hair);
+    pointer-events: none;
+}
+.body {
+    position: absolute;
+    left: 80px; top: 134px;
+    width: 1760px; height: 850px;
+}
+
+/* ===========================================
+   CHROME DE LÁMINA: cabecera y pie
+   =========================================== */
+.chrome-top {
+    position: absolute; left: 80px; right: 80px; top: 44px; height: 46px;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    border-bottom: 3px solid var(--ink);
+    font-family: var(--f-mono); font-weight: 600; font-size: 20px;
+    letter-spacing: 0.1em; text-transform: uppercase; z-index: 3;
+}
+.chrome-top .sec { position: absolute; left: 50%; transform: translateX(-50%); color: var(--ink-soft); }
+.chrome-top .num b { color: var(--red); font-weight: 700; }
+.chrome-top .dot { display: inline-block; width: 14px; height: 14px; background: var(--red); margin-right: 14px; transform: translateY(1px); }
+.chrome-bot {
+    position: absolute; left: 80px; right: 80px; bottom: 22px; height: 40px;
+    display: flex; align-items: center; gap: 22px; z-index: 3;
+    font-family: var(--f-mono); font-size: 18px; letter-spacing: 0.06em; color: var(--ink-soft);
+}
+.chrome-bot img { display: block; height: 26px; width: auto; }
+.chrome-bot img.tec { height: 34px; }
+.chrome-bot i { width: 1px; height: 28px; background: var(--rule); }
+.chrome-bot .end { margin-left: auto; }
+
+/* variante oscura (lámina de demo) */
+.slide.dark { --slide-bg: var(--ink); --hair: rgba(255,255,255,0.09); --rule: rgba(255,255,255,0.3); color: #fff; }
+.slide.dark .chrome-top { border-bottom-color: #fff; }
+.slide.dark .chrome-top .sec, .slide.dark .chrome-bot { color: rgba(255,255,255,0.7); }
+.slide.dark .chrome-bot img { filter: brightness(0) invert(1); }
+.slide.dark .chrome-bot i { background: rgba(255,255,255,0.3); }
+.slide.dark .lbl { color: rgba(255,255,255,0.72); }
+
+/* ===========================================
+   ANIMACIONES (secas y rápidas, estilo suizo)
+   =========================================== */
+.r {
+    opacity: 0; transform: translateY(26px);
+    transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+    transition-delay: calc(var(--i, 0) * 90ms + 80ms);
+}
+.slide.visible .r { opacity: 1; transform: none; }
+.draw { transform: scaleX(0); transform-origin: left center; transition: transform 0.9s var(--ease); transition-delay: calc(var(--i, 0) * 90ms + 120ms); }
+.slide.visible .draw { transform: scaleX(1); }
+.slide:not(.visible) .r, .slide:not(.visible) .draw { transition-duration: 0s; transition-delay: 0s; }
+
+/* ===========================================
+   COMPONENTES
+   =========================================== */
+.h2 { font-size: 76px; }
+.titlerow { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--rule); padding-bottom: 22px; }
+.tag {
+    display: inline-block; font-family: var(--f-mono); font-weight: 700; font-size: 20px;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 14px; border: 2px solid currentColor;
+}
+.tag.blue { color: var(--blue); }
+.tag.fill-red { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* valor pendiente: se nota que falta y se edita con la tecla E */
+.pm {
+    display: inline-block; padding: 2px 14px; white-space: nowrap; font-size: 0.7em; border: 3px dashed var(--blue); color: var(--blue);
+    font-family: var(--f-mono); font-weight: 700; background: rgba(6,88,166,0.07);
+}
+
+/* marco de navegador (la app es oscura; la barra es clara) */
+.frame { border: 3px solid var(--ink); background: var(--ink); box-shadow: 14px 14px 0 var(--red); }
+.frame .bar {
+    height: 46px; background: var(--paper-2); border-bottom: 3px solid var(--ink);
+    display: flex; align-items: center; gap: 10px; padding: 0 16px;
+}
+.frame .bar i { width: 14px; height: 14px; background: var(--ink); display: block; }
+.frame .bar i:nth-child(1) { background: var(--red); }
+.frame .bar span {
+    margin-left: 14px; flex: 1; height: 28px; background: #fff; border: 1px solid var(--rule);
+    font-family: var(--f-mono); font-size: 18px; line-height: 26px; padding: 0 12px; color: var(--ink);
+}
+.frame img { display: block; width: 100%; height: auto; }
+
+/* ---------- 1. PORTADA ---------- */
+.s-cover .panel {
+    position: absolute; right: 0; top: 0; width: 600px; height: 1080px; background: var(--red); overflow: hidden; z-index: 1;
+}
+.s-cover .panel img { position: absolute; width: 900px; max-width: none; max-height: none; left: -230px; bottom: -190px; filter: brightness(0) invert(1); }
+.s-cover .panel .n {
+    position: absolute; right: 48px; top: 44px; color: #fff; font-family: var(--f-mono); font-weight: 700;
+    font-size: 22px; letter-spacing: 0.1em; text-align: right; line-height: 1.5;
+}
+.s-cover .logos { position: absolute; left: 80px; top: 64px; display: flex; align-items: center; gap: 36px; z-index: 2; }
+.s-cover .logos img { display: block; }
+.s-cover .logos .bx { height: 62px; }
+.s-cover .logos .tc { height: 92px; }
+.s-cover .logos i { width: 2px; height: 70px; background: var(--rule); }
+.s-cover h1 { position: absolute; left: 74px; top: 232px; font-size: 218px; line-height: 0.88; letter-spacing: -0.04em; font-variation-settings: 'wdth' 88; }
+.s-cover .tr { position: absolute; left: 80px; top: 196px; width: 1160px; height: 6px; background: var(--ink); }
+.s-cover .sub { position: absolute; left: 80px; top: 842px; width: 1180px; font-size: 46px; font-weight: 700; line-height: 1.18; }
+.s-cover .meta { position: absolute; left: 80px; bottom: 58px; font-size: 21px; font-family: var(--f-mono); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.s-cover::after { display: none; }
+
+/* ---------- 2. PROBLEMA ---------- */
+.s-prob .head { position: absolute; left: 0; top: 6px; width: 1030px; font-size: 100px; line-height: 1.0; word-spacing: 0.1em; }
+.s-prob .head em { font-style: normal; color: var(--red); }
+.s-prob .rows { position: absolute; left: 1027px; top: 0; width: 733px; }
+.s-prob .rows .row { display: flex; gap: 26px; padding: 44px 0 44px 24px; border-top: 3px solid var(--ink); align-items: baseline; }
+.s-prob .rows .row:first-of-type { margin-top: 0; }
+.s-prob .rows .row .k { font-family: var(--f-mono); font-weight: 700; color: var(--red); font-size: 28px; width: 52px; flex: none; }
+.s-prob .rows .row p { font-size: 36px; font-weight: 700; line-height: 1.18; }
+.s-prob .note {
+    position: absolute; left: 0; bottom: 0; width: 1760px; display: flex; align-items: center; gap: 32px;
+    background: var(--ink); color: #fff; padding: 30px 40px;
+}
+.s-prob .note .sq { width: 28px; height: 28px; background: var(--red); flex: none; }
+.s-prob .note p { font-size: 36px; font-weight: 600; }
+
+/* ---------- 3. IMPACTO ---------- */
+.s-imp .big { position: absolute; left: -10px; top: 20px; font-family: var(--f-display); font-weight: 800; font-size: 500px; line-height: 0.8; letter-spacing: -0.06em; color: var(--red); font-variation-settings: 'wdth' 84; }
+.s-imp .big small { font-size: 230px; letter-spacing: -0.03em; margin-left: 18px; }
+.s-imp .cap { position: absolute; left: 0; top: 440px; width: 840px; font-size: 38px; font-weight: 700; line-height: 1.2; }
+.s-imp .cap span { display: block; margin-top: 8px; font-weight: 400; color: var(--ink-soft); font-size: 28px; }
+.s-imp .two { position: absolute; left: 0; top: 650px; width: 840px; }
+.s-imp .two div { display: flex; gap: 22px; padding: 22px 0; border-top: 3px solid var(--ink); font-size: 34px; font-weight: 700; line-height: 1.2; align-items: baseline; }
+.s-imp .two .k { font-family: var(--f-mono); color: var(--red); font-size: 26px; width: 48px; flex: none; }
+.s-imp .cmp { position: absolute; left: 925px; top: 0; width: 835px; padding-left: 28px; }
+.s-imp .cmp .row { display: flex; justify-content: space-between; align-items: center; border-top: 3px solid var(--ink); padding: 20px 0 26px; }
+.s-imp .cmp .row .v { font-family: var(--f-display); font-weight: 800; font-size: 56px; letter-spacing: -0.02em; white-space: nowrap; }
+.s-imp .cmp .row p { font-size: 32px; font-weight: 700; max-width: 300px; line-height: 1.2; }
+.s-imp .sup { position: absolute; left: 925px; top: 210px; width: 835px; background: var(--white); border: 3px solid var(--ink); padding: 30px 36px 34px; }
+.s-imp .sup .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.s-imp .sup .calc { font-size: 32px; font-weight: 600; line-height: 1.25; }
+.s-imp .sup .res { display: flex; align-items: baseline; gap: 22px; margin-top: 12px; }
+.s-imp .sup .res b { font-family: var(--f-display); font-size: 190px; line-height: 1; letter-spacing: -0.04em; color: var(--blue); font-variation-settings: 'wdth' 88; }
+.s-imp .sup .res span { font-size: 32px; font-weight: 700; line-height: 1.2; }
+
+/* ---------- 4. SOLUCIÓN ---------- */
+.s-sol .phrase { position: absolute; left: 0; top: 30px; font-size: 188px; line-height: 0.98; letter-spacing: -0.035em; word-spacing: 0.12em; font-variation-settings: 'wdth' 82; }
+.s-sol .phrase span { display: block; }
+.s-sol .phrase .b { color: var(--red); }
+.s-sol .three { position: absolute; left: 0; bottom: 0; width: 1760px; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 0; }
+.s-sol .three div { border-top: 6px solid var(--ink); padding: 26px 40px 0 0; }
+.s-sol .three div + div { padding-left: 28px; }
+.s-sol .three .k { font-family: var(--f-mono); font-weight: 700; color: var(--red); font-size: 26px; display: block; margin-bottom: 12px; }
+.s-sol .three p { font-size: 38px; font-weight: 700; line-height: 1.2; }
+
+/* ---------- 5. CÓMO FUNCIONA ---------- */
+.s-flow .steps { position: absolute; left: 0; top: 0; width: 1760px; display: grid; grid-template-columns: repeat(6, 1fr); border-top: 6px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.s-flow .step { padding: 22px 18px 24px 22px; position: relative; height: 208px; }
+.s-flow .step + .step { border-left: 1px solid var(--rule); }
+.s-flow .step .k { font-family: var(--f-mono); font-weight: 700; font-size: 22px; color: var(--red); display: block; }
+.s-flow .step h3 { font-size: 50px; margin: 8px 0 10px; }
+.s-flow .step p { font-size: 24px; line-height: 1.2; color: var(--ink-soft); font-weight: 600; }
+.s-flow .step.hum { background: var(--red); color: #fff; }
+.s-flow .step.hum .k, .s-flow .step.hum p { color: #fff; }
+.s-flow .step:not(:last-child)::after {
+    content: ''; position: absolute; right: -9px; top: 50%; width: 16px; height: 16px; background: var(--paper);
+    border-top: 3px solid var(--ink); border-right: 3px solid var(--ink); transform: translateY(-50%) rotate(45deg); z-index: 2;
+}
+.s-flow .step.hum::after { background: var(--red) !important; }
+.s-flow .step:nth-child(4)::after { background: var(--paper); }
+.s-flow .txt { position: absolute; left: 0; top: 262px; width: 560px; }
+.s-flow .txt h3 { font-size: 80px; margin: 10px 0 24px; }
+.s-flow .txt p { font-size: 36px; font-weight: 600; line-height: 1.3; margin-bottom: 18px; }
+.s-flow .txt p.s { font-size: 30px; font-weight: 400; color: var(--ink-soft); }
+.s-flow .frame { position: absolute; left: 650px; top: 256px; width: 1110px; }
+
+/* ---------- 6. ARQUITECTURA ---------- */
+.s-arq .titlerow { height: 84px; padding-bottom: 12px; }
+.s-arq .titlerow h2 { font-size: 64px; }
+.s-arq .dg {
+    position: absolute; left: 0; top: 108px; width: 1760px;
+    display: grid; grid-template-columns: 210px 54px 280px 54px 400px 54px 356px 54px 298px; row-gap: 0;
+}
+.s-arq .col { border: 3px solid var(--ink); background: var(--white); padding: 18px 20px 20px; position: relative; display: flex; flex-direction: column; }
+.s-arq .col .lbl { font-size: 18px; color: var(--red); margin-bottom: 10px; }
+.s-arq .col h3 { font-size: 36px; margin-bottom: 8px; letter-spacing: -0.02em; }
+.s-arq .col p { font-size: 22px; line-height: 1.22; color: var(--ink-soft); font-weight: 600; }
+.s-arq .col.hi { background: var(--ink); color: #fff; }
+.s-arq .col.hi p, .s-arq .col.hi .lbl { color: rgba(255,255,255,0.85); }
+.s-arq .sub { border: 2px solid var(--ink); padding: 10px 14px 12px; margin-top: 12px; background: var(--paper); }
+.s-arq .sub b { font-family: var(--f-display); font-size: 25px; font-weight: 800; display: block; margin-bottom: 3px; }
+.s-arq .sub p { font-size: 21px; line-height: 1.2; color: var(--ink); font-weight: 600; }
+.s-arq .tools { list-style: none; margin: 6px 0 12px; font-family: var(--f-mono); white-space: nowrap; font-size: 20px; font-weight: 600; line-height: 1.52; color: #fff; }
+.s-arq .tools li::before { content: '▸ '; color: var(--red); }
+.s-arq .arr { align-self: center; height: 3px; background: var(--ink); position: relative; margin: 0 6px; }
+.s-arq .arr::after { content: ''; position: absolute; right: -2px; top: -9px; width: 18px; height: 18px; border-top: 3px solid var(--ink); border-right: 3px solid var(--ink); transform: rotate(45deg) scale(0.7); transform-origin: 70% 30%; }
+.s-arq .models {
+    grid-column: 5 / 8; margin-top: 60px; border: 3px solid var(--blue); background: rgba(6,88,166,0.07);
+    padding: 14px 22px 16px; position: relative;
+}
+.s-arq .models .lbl { color: var(--blue); font-size: 18px; }
+.s-arq .models .ch { display: flex; gap: 28px; margin-top: 6px; }
+.s-arq .models .ch div { font-size: 22px; font-weight: 600; line-height: 1.2; }
+.s-arq .models .ch b { font-family: var(--f-mono); font-size: 21px; display: block; color: var(--blue); }
+.s-arq .models::before {   /* línea punteada Tailscale hacia la API */
+    content: ''; position: absolute; left: 70px; top: -62px; height: 62px; width: 0; border-left: 4px dashed var(--blue);
+}
+.s-arq .models .ts { position: absolute; left: 90px; top: -44px; background: var(--paper); padding: 0 10px; font-family: var(--f-mono); font-weight: 700; font-size: 18px; color: var(--blue); letter-spacing: 0.08em; }
+.s-arq .link { grid-column: 1 / 5; margin-top: 60px; align-self: end; }
+.s-arq .link .live { display: inline-flex; align-items: center; gap: 14px; font-family: var(--f-mono); font-weight: 700; font-size: 30px; border: 3px solid var(--ink); padding: 12px 22px; background: var(--white); }
+.s-arq .link .live::before { content: ''; width: 16px; height: 16px; background: var(--red); display: block; }
+.s-arq .link p { font-size: 22px; font-weight: 600; margin-top: 10px; color: var(--ink-soft); }
+.s-arq .ci { grid-column: 1 / -1; margin-top: 26px; display: flex; align-items: center; gap: 24px; background: var(--ink); color: #fff; padding: 12px 24px; }
+.s-arq .ci .lbl { color: var(--red); font-size: 18px; }
+.s-arq .ci span { font-size: 24px; font-weight: 700; }
+.s-arq .ci em { font-style: normal; color: rgba(255,255,255,0.55); font-family: var(--f-mono); font-size: 20px; margin-left: auto; }
+
+/* ---------- 7. DECISIONES ---------- */
+.s-why .grid { position: absolute; left: 0; top: 112px; width: 1760px; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 336px; column-gap: 0; row-gap: 26px; }
+.s-why .card { border-top: 6px solid var(--ink); padding: 18px 36px 0 0; }
+.s-why .card + .card { padding-left: 24px; }
+.s-why .card:nth-child(3n+1) { padding-left: 0; }
+.s-why .card:nth-child(3n+2), .s-why .card:nth-child(3n) { padding-left: 24px; }
+.s-why .card .k { font-family: var(--f-mono); font-weight: 700; color: var(--red); font-size: 22px; }
+.s-why .card h3 { font-size: 46px; line-height: 1.04; margin: 10px 0 20px; min-height: 96px; letter-spacing: -0.02em; }
+.s-why .card .lbl { font-size: 18px; color: var(--red); margin-bottom: 6px; display: block; }
+.s-why .card p { font-size: 30px; font-weight: 600; line-height: 1.26; }
+.s-why .card p b { color: var(--red); }
+
+/* ---------- 8. DISEÑO INICIAL ---------- */
+.s-ini .old { position: absolute; left: 0; top: 118px; width: 1000px; }
+.s-ini .old .wrap { background: #fff; border: 3px solid var(--ink); padding: 10px; position: relative; filter: grayscale(0.2); }
+.s-ini .old img { display: block; width: 100%; height: auto; }
+.s-ini .old .cap { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+.s-ini .old .cap .lbl { color: var(--ink); }
+.s-ini .changes { position: absolute; left: 1060px; top: 112px; width: 700px; }
+.s-ini .chg { border-top: 6px solid var(--ink); padding: 20px 0 38px; }
+.s-ini .chg .from { font-size: 28px; font-weight: 700; color: var(--ink-soft); text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+.s-ini .chg .to { font-family: var(--f-display); font-weight: 800; font-size: 56px; line-height: 1.05; letter-spacing: -0.02em; margin: 6px 0 10px; font-variation-settings: 'wdth' 92; }
+.s-ini .chg .to i { font-style: normal; color: var(--red); }
+.s-ini .chg p { font-size: 30px; font-weight: 600; line-height: 1.25; color: var(--ink-soft); }
+.s-ini .arrowbig { position: absolute; left: 842px; top: 400px; font-family: var(--f-display); font-weight: 800; font-size: 90px; color: var(--red); line-height: 1; }
+
+/* ---------- 9. DEMO ---------- */
+.s-demo .body .big { position: absolute; left: -4px; top: 30px; font-size: 168px; line-height: 0.9; letter-spacing: -0.04em; word-spacing: 0.1em; font-variation-settings: 'wdth' 82; }
+.s-demo .body .big em { font-style: normal; color: var(--red); display: block; }
+.s-demo .link { position: absolute; left: 0; top: 380px; font-family: var(--f-mono); font-weight: 700; font-size: 34px; border: 3px solid #fff; padding: 12px 24px; display: inline-flex; gap: 16px; align-items: center; }
+.s-demo .link::before { content: ''; width: 16px; height: 16px; background: var(--red); }
+.s-demo ol { position: absolute; left: 0; top: 490px; width: 780px; list-style: none; counter-reset: n; }
+.s-demo ol li { counter-increment: n; display: flex; gap: 22px; padding: 11px 0; border-top: 1px solid rgba(255,255,255,0.3); font-size: 32px; font-weight: 700; align-items: baseline; }
+.s-demo ol li::before { content: '0' counter(n); font-family: var(--f-mono); font-weight: 700; color: var(--red); font-size: 24px; width: 44px; flex: none; }
+.s-demo .frame { position: absolute; left: 800px; top: 150px; width: 960px; border-color: #fff; background: #fff; }
+.s-demo .frame .bar { border-bottom-color: var(--ink); }
+.s-demo .frame { border: 3px solid #fff; box-shadow: 14px 14px 0 var(--red); background: var(--ink); }
+.s-demo .frame .bar { background: var(--paper-2); }
+
+/* ---------- 10. HALLAZGOS ---------- */
+.s-hall .frame { position: absolute; left: 0; top: 110px; width: 1200px; }
+.s-hall .imgwrap { position: relative; }
+.s-hall .mk { position: absolute; width: 36px; height: 36px; background: var(--red); color: #fff; font-family: var(--f-mono); font-weight: 700; font-size: 24px; display: flex; align-items: center; justify-content: center; border: 3px solid #fff; transform: translate(-50%, -50%); }
+.s-hall .ann { position: absolute; left: 1296px; top: 110px; width: 464px; }
+.s-hall .ann div { border-top: 6px solid var(--ink); padding: 18px 0 34px; position: relative; }
+.s-hall .ann .n { display: inline-flex; width: 40px; height: 40px; background: var(--red); color: #fff; font-family: var(--f-mono); font-weight: 700; font-size: 24px; align-items: center; justify-content: center; margin-bottom: 12px; }
+.s-hall .ann h3 { font-size: 40px; margin-bottom: 8px; letter-spacing: -0.02em; line-height: 1.05; }
+.s-hall .ann p { font-size: 28px; font-weight: 600; line-height: 1.26; color: var(--ink-soft); }
+.s-hall .ann p code { font-family: var(--f-mono); font-size: 25px; color: var(--ink); font-weight: 700; background: var(--paper-2); padding: 1px 6px; }
+
+/* ---------- 11. RESULTADOS ---------- */
+.s-res .grid { position: absolute; left: 0; top: 112px; width: 1760px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 356px 356px; }
+.s-res .m { border-top: 6px solid var(--ink); padding: 16px 28px 0 0; position: relative; }
+.s-res .m + .m { padding-left: 24px; }
+.s-res .m.c1 { padding-left: 24px; }
+.s-res .m .lbl { font-size: 19px; display: block; }
+.s-res .m .v { font-family: var(--f-display); font-weight: 800; font-size: 136px; letter-spacing: -0.04em; line-height: 1; margin: 12px 0 6px; font-variation-settings: 'wdth' 86; }
+.s-res .m .v small { font-size: 60px; letter-spacing: -0.02em; margin-left: 6px; }
+.s-res .m p { font-size: 27px; line-height: 1.24; font-weight: 600; color: var(--ink-soft); }
+.s-res .m p b { color: var(--ink); }
+.s-res .m.main { grid-column: span 2; padding-left: 0; }
+.s-res .m.main .v { font-size: 190px; color: var(--red); margin-top: 6px; }
+.s-res .m.main .v small { font-size: 90px; }
+.s-res .bars { margin-top: 8px; display: grid; gap: 10px; }
+.s-res .bars .b { display: grid; grid-template-columns: 170px 1fr 84px; align-items: center; gap: 14px; font-size: 25px; font-weight: 700; }
+.s-res .bars .b i { display: block; height: 26px; background: var(--red); transform-origin: left; }
+.s-res .bars .b.o i { background: var(--rule); }
+.s-res .bars .b span:last-child { font-family: var(--f-mono); font-weight: 700; font-size: 24px; text-align: right; }
+.s-res .m.note { background: var(--ink); color: #fff; border-top-color: var(--red); padding: 22px 26px; }
+.s-res .m.note + .m { }
+.s-res .m.note p { color: #fff; font-size: 36px; font-weight: 700; line-height: 1.25; }
+.s-res .m.note .lbl { color: var(--red); margin-bottom: 10px; }
+
+/* ---------- 12. SEGURIDAD ---------- */
+.s-seg .cols { position: absolute; left: 0; top: 112px; width: 1760px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.s-seg .c { border-top: 6px solid var(--ink); padding: 18px 40px 0 0; }
+.s-seg .c + .c { padding-left: 24px; }
+.s-seg .c .k { font-family: var(--f-mono); font-weight: 700; color: var(--red); font-size: 22px; }
+.s-seg .c h3 { font-size: 62px; margin: 8px 0 22px; letter-spacing: -0.03em; }
+.s-seg .c ul { list-style: none; }
+.s-seg .c li { font-size: 30px; font-weight: 600; line-height: 1.24; padding: 14px 0 14px 34px; border-top: 1px solid var(--rule); position: relative; }
+.s-seg .c li::before { content: ''; position: absolute; left: 0; top: 25px; width: 16px; height: 16px; background: var(--red); }
+.s-seg .wip { position: absolute; left: 0; bottom: 0; width: 1760px; border: 3px solid var(--blue); background: rgba(6,88,166,0.07); display: flex; align-items: center; gap: 30px; padding: 18px 30px; }
+.s-seg .wip .tag { background: var(--blue); border-color: var(--blue); color: #fff; }
+.s-seg .wip span { font-size: 29px; font-weight: 700; }
+.s-seg .wip i { width: 2px; height: 34px; background: var(--blue); opacity: 0.4; }
+
+/* ---------- 13. VIABILIDAD ---------- */
+.s-via .pilot { position: absolute; left: 0; top: 112px; width: 560px; height: 540px; background: var(--ink); color: #fff; padding: 24px 32px; }
+.s-via .pilot .lbl { color: rgba(255,255,255,0.75); }
+.s-via .pilot .v { font-family: var(--f-display); font-weight: 800; font-size: 160px; white-space: nowrap; letter-spacing: -0.05em; line-height: 1; margin: 28px 0 0; color: #fff; font-variation-settings: 'wdth' 80; }
+.s-via .pilot .u { font-family: var(--f-display); font-weight: 800; font-size: 80px; letter-spacing: -0.02em; color: var(--red); line-height: 1; margin: 6px 0 28px; }
+.s-via .pilot p { font-size: 30px; font-weight: 600; line-height: 1.25; }
+.s-via .pilot p + p { margin-top: 12px; color: rgba(255,255,255,0.8); font-size: 25px; }
+.s-via .prod { position: absolute; left: 650px; top: 112px; width: 1110px; }
+.s-via .prod .hd { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; }
+.s-via .prod .hd h3 { font-size: 40px; }
+.s-via table { width: 100%; border-collapse: collapse; }
+.s-via th { text-align: left; font-family: var(--f-mono); font-weight: 700; font-size: 19px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); padding: 8px 0; border-bottom: 3px solid var(--ink); }
+.s-via th:last-child, .s-via td:last-child { text-align: right; }
+.s-via td { padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 28px; font-weight: 600; }
+.s-via td:last-child { font-family: var(--f-mono); font-weight: 700; font-size: 30px; }
+.s-via td small { display: block; font-size: 22px; color: var(--ink-soft); font-weight: 600; }
+.s-via tr.tot td { background: var(--red); color: #fff; border-bottom: none; font-family: var(--f-display); font-weight: 800; font-size: 40px; padding: 14px 18px; letter-spacing: -0.01em; }
+.s-via tr.tot td:last-child { font-size: 44px; }
+.s-via .alt { margin-top: 18px; font-size: 27px; font-weight: 600; line-height: 1.25; padding-left: 22px; border-left: 6px solid var(--blue); }
+.s-via .phases { position: absolute; left: 0; bottom: 0; width: 1760px; }
+.s-via .phases .lbl { display: block; margin-bottom: 10px; }
+.s-via .phases .row { display: grid; grid-template-columns: repeat(4, 1fr); }
+.s-via .phases .ph { border-top: 6px solid var(--ink); padding: 14px 28px 0 0; position: relative; }
+.s-via .phases .ph + .ph { padding-left: 22px; }
+.s-via .phases .ph .k { font-family: var(--f-mono); font-weight: 700; color: var(--red); font-size: 22px; display: block; }
+.s-via .phases .ph p { font-size: 30px; font-weight: 700; line-height: 1.2; }
+.s-via .phases .ph:last-child { border-top-color: var(--red); }
+
+/* ---------- 14. CIERRE ---------- */
+.s-end .left { position: absolute; left: 0; top: 10px; width: 1100px; }
+.s-end .phrase { font-family: var(--f-display); font-weight: 800; font-variation-settings: 'wdth' 90; word-spacing: 0.07em; font-size: 70px; line-height: 1.04; letter-spacing: -0.025em; }
+.s-end .phrase em { font-style: normal; color: var(--red); display: block; margin-top: 16px; font-size: 62px; white-space: nowrap; }
+.s-end .ask { position: absolute; left: 0; top: 470px; width: 1040px; border-top: 6px solid var(--ink); padding-top: 18px; }
+.s-end .ask p { font-size: 40px; font-weight: 700; line-height: 1.2; margin-top: 8px; }
+.s-end .team { position: absolute; left: 0; bottom: 0; width: 1040px; border-top: 1px solid var(--rule); padding-top: 16px; }
+.s-end .team p { font-size: 25px; font-weight: 600; line-height: 1.35; color: var(--ink-soft); }
+.s-end .panel { position: absolute; right: 0; top: 0; width: 600px; height: 1080px; background: var(--red); z-index: 1; overflow: hidden; }
+.s-end .panel .g { position: absolute; left: 48px; top: 150px; font-family: var(--f-display); font-weight: 800; color: #fff; font-size: 136px; letter-spacing: -0.045em; line-height: 0.9; font-variation-settings: 'wdth' 84; }
+.s-end .panel .plate { position: absolute; left: 48px; right: 48px; top: 400px; background: #fff; padding: 40px 36px; display: flex; flex-direction: row; gap: 30px; align-items: center; }
+.s-end .panel .plate .bx { width: 290px; height: auto; display: block; }
+.s-end .panel .plate .tc { height: 100px; width: auto; display: block; }
+.s-end .panel .plate hr { border: none; width: 2px; height: 86px; background: var(--rule); }
+.s-end .panel .sym { position: absolute; width: 640px; max-width: none; max-height: none; left: 160px; bottom: -310px; filter: brightness(0) invert(1); opacity: 0.95; }
+.s-end .panel .url { position: absolute; left: 48px; top: 640px; color: #fff; font-family: var(--f-mono); font-weight: 700; font-size: 28px; letter-spacing: 0.02em; border: 3px solid #fff; padding: 10px 18px; }
+.s-end .panel .tec { position: absolute; left: 48px; top: 56px; color: #fff; font-family: var(--f-mono); font-size: 20px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.s-end::after, .s-end .chrome-bot { }
+.s-end .chrome-bot img, .s-end .chrome-bot i { display: none; }
+.s-end .chrome-top { right: 680px; }
+.s-end .chrome-bot { right: 680px; }
+
+/* ===========================================
+   EDICIÓN EN LÍNEA (tecla E)
+   =========================================== */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; }
+.edit-toggle {
+    position: fixed; top: 14px; left: 14px; z-index: 10001; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease; font: 700 14px var(--f-mono); letter-spacing: 0.08em;
+    background: #fff; color: #003746; border: 2px solid #003746; padding: 8px 12px; cursor: pointer;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: #ff1b44; color: #fff; border-color: #ff1b44; }
+body.editing [contenteditable="true"] { outline: 2px dashed rgba(255,27,68,0.55); outline-offset: 4px; cursor: text; }
+body.editing [contenteditable="true"]:focus { outline: 3px solid #ff1b44; background: rgba(255,27,68,0.06); }
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- =====================================================
+     1. PORTADA
+     ===================================================== -->
+<section class="slide s-cover active" aria-label="Portada">
+<!-- NOTAS: Presentarse en 10 s y pasar al problema. -->
+    <div class="logos r" style="--i:0">
+        <img class="bx" src="recursos/banamex-logo.svg" alt="Banamex">
+        <i></i>
+        <img class="tc" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey">
+    </div>
+    <div class="tr draw" style="--i:1"></div>
+    <h1 class="r" style="--i:1">Data<br>Steward<br><span class="red">Agéntico</span></h1>
+    <p class="sub r" style="--i:3">Revisión de facturas con IA que recomienda.<br>La persona decide.</p>
+    <p class="meta r" style="--i:4">Equipo 1 · Tecnológico de Monterrey × Banamex · 25 de noviembre de 2026</p>
+    <div class="panel">
+        <img src="recursos/banamex-simbolo.png" alt="">
+        <div class="n r" style="--i:2">25.11<br>2026</div>
+    </div>
+</section>
+
+<!-- =====================================================
+     2. EL PROBLEMA
+     ===================================================== -->
+<section class="slide s-prob" aria-label="El problema">
+<!-- NOTAS: Plantear el problema sin tecnicismos: tres dolores (lento, errores, sin rastro). Los ejemplos son errores reales que el sistema ya detecta. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">El problema</span><span class="num"><b>02</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <h2 class="head r" style="--i:0">Revisar facturas a mano es <em>lento</em>, se escapan <em>errores</em> y no deja <em>rastro</em>.</h2>
+        <div class="rows">
+            <span class="lbl r" style="--i:1; display:block; margin-bottom:16px;">Lo que se escapa</span>
+            <div class="row r" style="--i:2"><span class="k">01</span><p>El total no cuadra con subtotal + IVA</p></div>
+            <div class="row r" style="--i:3"><span class="k">02</span><p>Tasa de IVA no válida</p></div>
+            <div class="row r" style="--i:4"><span class="k">03</span><p>Factura duplicada</p></div>
+            <div class="row r" style="--i:5"><span class="k">04</span><p>Proveedor en la lista 69-B del SAT</p></div>
+        </div>
+        <div class="note r" style="--i:6"><span class="sq"></span><p>Cada factura debe cumplir el CFF art. 29-A y el Anexo 20 del SAT.</p></div>
+    </div>
+</section>
+
+<!-- =====================================================
+     4. LA SOLUCIÓN EN UNA FRASE
+     ===================================================== -->
+<section class="slide s-sol" aria-label="La solución">
+<!-- NOTAS: Esta es la frase que deben recordar. El agente no tiene una herramienta para liberar pagos: no es una promesa, es una limitación de diseño. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">La solución</span><span class="num"><b>03</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <h2 class="phrase"><span class="r" style="--i:0">El agente recomienda.</span><span class="b r" style="--i:1">La persona decide.</span></h2>
+        <div class="three">
+            <div class="r" style="--i:3"><span class="k">01</span><p>Cada hallazgo trae evidencia, regla y versión</p></div>
+            <div class="r" style="--i:4"><span class="k">02</span><p>Todo queda en la bitácora</p></div>
+            <div class="r" style="--i:5"><span class="k">03</span><p>El agente no puede liberar pagos: no existe esa herramienta</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================
+     5. CÓMO FUNCIONA
+     ===================================================== -->
+<section class="slide s-flow" aria-label="Cómo funciona">
+<!-- NOTAS: Seguir los seis pasos de izquierda a derecha. Remarcar el paso 5: es la persona. El XML CFDI se lee con código, sin modelo. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">Cómo funciona</span><span class="num"><b>04</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <div class="steps r" style="--i:0">
+            <div class="step"><span class="k">01</span><h3>Subir</h3><p>Archivo a S3</p></div>
+            <div class="step"><span class="k">02</span><h3>Leer</h3><p>Qwen3-VL, o XML sin modelo</p></div>
+            <div class="step"><span class="k">03</span><h3>Validar</h3><p>21 reglas + políticas</p></div>
+            <div class="step"><span class="k">04</span><h3>Explicar</h3><p>El redactor</p></div>
+            <div class="step hum"><span class="k">05</span><h3>Decidir</h3><p>El analista</p></div>
+            <div class="step"><span class="k">06</span><h3>Auditar</h3><p>La bitácora</p></div>
+        </div>
+        <div class="txt">
+            <span class="lbl r" style="--i:2">Paso 01</span>
+            <h3 class="r" style="--i:2">Subir el caso</h3>
+            <p class="r" style="--i:3">El archivo viaja directo a S3 con una URL prefirmada.</p>
+            <p class="s r" style="--i:4">Acepta XML CFDI 4.0, PDF, JPG y PNG.</p>
+        </div>
+        <div class="frame r" style="--i:3">
+            <div class="bar"><i></i><i></i><i></i><span>dev.cem-steward.online</span></div>
+            <img src="recursos/captura-subir-caso.png" alt="Pantalla para subir un caso">
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================
+     6. ARQUITECTURA
+     ===================================================== -->
+<section class="slide s-arq" aria-label="Arquitectura">
+<!-- NOTAS: Recorrer de izquierda a derecha. Remarcar dos cosas: los datos solo se tocan a través del MCP (8 herramientas de solo lectura) y los modelos corren en laptops del equipo por Tailscale. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">Arquitectura</span><span class="num"><b>05</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <div class="titlerow r" style="--i:0"><h2>Arquitectura actual</h2></div>
+        <div class="dg">
+            <div class="col r" style="--i:1"><span class="lbl">Usuario</span><h3>Analista</h3><p>Navegador, por HTTPS. Sube archivos y decide.</p></div>
+            <div class="arr"></div>
+            <div class="col r" style="--i:2"><span class="lbl">Frontend</span><h3>React (Vite)</h3><p>Desplegado en Vercel. Bandeja de casos, detalle y asistente.</p></div>
+            <div class="arr"></div>
+            <div class="col r" style="--i:3"><span class="lbl">API · EC2</span><h3>FastAPI</h3><p>Docker Compose y Caddy (HTTPS). Dos grafos LangGraph:</p>
+                <div class="sub"><b>Grafo de casos</b><p>extractor → validador → redactor, con pausa para la decisión humana</p></div>
+                <div class="sub"><b>Grafo del chat</b><p>agente que planea: el modelo elige la herramienta, el código valida, el modelo redacta</p></div>
+            </div>
+            <div class="arr"></div>
+            <div class="col hi r" style="--i:4"><span class="lbl">MCP</span><h3>8 herramientas</h3>
+                <ul class="tools"><li>consultar_caso</li><li>buscar_facturas</li><li>consultar_bitacora</li><li>buscar_politicas</li><li>consultar_glosario</li><li>consultar_calidad</li><li>obtener_metrica</li><li>extraer_campos_factura</li></ul>
+                <p>Solo lectura. Identidad firmada en cada llamada.</p></div>
+            <div class="arr"></div>
+            <div class="col r" style="--i:5"><span class="lbl">Datos</span><h3>PostgreSQL</h3><p>RDS con pgvector: datos, bitácora, embeddings y seguridad por fila.</p>
+                <div class="sub"><b>S3</b><p>Archivos, con subida directa por URL prefirmada</p></div></div>
+            <div class="link r" style="--i:6"><span class="live">dev.cem-steward.online</span><p>Funciona de punta a punta, con datos sintéticos.</p></div>
+            <div class="models r" style="--i:6"><span class="ts">TAILSCALE</span><span class="lbl">Modelos locales · Ollama en laptops del equipo con GPU</span>
+                <div class="ch"><div><b>qwen3-vl:4b-instruct</b>visión y chat</div><div><b>embeddinggemma:300m</b>embeddings</div></div></div>
+            <div class="ci r" style="--i:7"><span class="lbl">CI/CD</span><span>Terraform</span><span>·</span><span>GitHub Actions</span><span>·</span><span>GHCR</span><em>ramas tarea → dev → main</em></div>
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================
+     7. POR QUÉ LA DISEÑAMOS ASÍ
+     ===================================================== -->
+<section class="slide s-why" aria-label="Decisiones de diseño">
+<!-- NOTAS: Elegir dos o tres decisiones según el público; el resto queda en la lámina. Si preguntan por el modelo: se eligió por medición, no por moda. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">Decisiones de diseño</span><span class="num"><b>06</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <div class="titlerow r" style="--i:0"><h2 class="h2">Por qué la diseñamos así</h2><span class="lbl">Decisión → por qué</span></div>
+        <div class="grid">
+            <div class="card r" style="--i:1"><span class="k">01</span><h3>Reglas en código, no en el modelo</h3><span class="lbl">Por qué</span><p>Resultados repetibles y auditables: <b>39/39</b> en evaluación.</p></div>
+            <div class="card r" style="--i:2"><span class="k">02</span><h3>Datos solo a través del MCP</h3><span class="lbl">Por qué</span><p>El modelo nunca toca la base; cada llamada lleva la identidad del usuario.</p></div>
+            <div class="card r" style="--i:3"><span class="k">03</span><h3>Modelos locales</h3><span class="lbl">Por qué</span><p>Las facturas no salen de la infraestructura; sin costo por token.</p></div>
+            <div class="card r" style="--i:4"><span class="k">04</span><h3>Qwen3-VL en lugar de Gemma3</h3><span class="lbl">Por qué</span><p>Se eligió por medición: <b>95.8&nbsp;%</b> contra 68.3&nbsp;% de precisión.</p></div>
+            <div class="card r" style="--i:5"><span class="k">05</span><h3>El modelo planea, el código valida</h3><span class="lbl">Por qué</span><p>El asistente no inventa datos: solo redacta con lo que devuelve la herramienta.</p></div>
+            <div class="card r" style="--i:6"><span class="k">06</span><h3>Pausa para la decisión humana</h3><span class="lbl">Por qué</span><p>El grafo se detiene hasta que el analista decide.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================
+     8. DISEÑO INICIAL → LO QUE CONSTRUIMOS
+     ===================================================== -->
+<section class="slide s-ini" aria-label="Del diseño inicial a lo construido">
+<!-- NOTAS: Lámina opcional: omitir si el tiempo aprieta. Mostrar que el diseño cambió por decisiones concretas: ahorro de créditos, alcance acordado con el socio formador y una medición. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">Diseño inicial</span><span class="num"><b>07</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <div class="titlerow r" style="--i:0"><h2 class="h2">Del diseño inicial a lo que construimos</h2></div>
+        <div class="old r" style="--i:1">
+            <div class="wrap"><img src="recursos/arquitectura.webp" alt="Diagrama del diseño inicial de la arquitectura"></div>
+            <div class="cap"><span class="tag">Diseño inicial</span><span class="lbl">Octubre</span></div>
+        </div>
+        <div class="changes">
+            <div class="chg r" style="--i:2"><div class="from">ALB</div><div class="to"><i>→</i> Caddy con IP elástica</div><p>Ahorro de créditos.</p></div>
+            <div class="chg r" style="--i:3"><div class="from">LSTM</div><div class="to"><i>→</i> Eliminada</div><p>Cambio de alcance del socio formador.</p></div>
+            <div class="chg r" style="--i:4"><div class="from">Gemma3</div><div class="to"><i>→</i> Qwen3-VL</div><p>Decisión medida: 95.8&nbsp;% contra 68.3&nbsp;% de precisión.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================
+     9. DEMO EN VIVO
+     ===================================================== -->
+<section class="slide dark s-demo" aria-label="Demo en vivo">
+<!-- NOTAS: Usar facturas que no se hayan subido (R-015 marca duplicados). Plan B: video de respaldo. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">Demostración</span><span class="num"><b>08</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <h2 class="big r" style="--i:0">Demo<em>en vivo</em></h2>
+        <div class="link r" style="--i:2">dev.cem-steward.online</div>
+        <ol>
+            <li class="r" style="--i:3">Factura correcta</li>
+            <li class="r" style="--i:4">Total que no cuadra</li>
+            <li class="r" style="--i:5">Campo faltante</li>
+            <li class="r" style="--i:6">Decisión y bitácora</li>
+            <li class="r" style="--i:7">Preguntas al asistente</li>
+        </ol>
+        <div class="frame r" style="--i:2">
+            <div class="bar"><i></i><i></i><i></i><span>dev.cem-steward.online</span></div>
+            <img src="recursos/captura-bandeja-chat.png" alt="Bandeja de casos con el asistente abierto">
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================
+     10. CADA HALLAZGO SE PUEDE VERIFICAR
+     ===================================================== -->
+<section class="slide s-hall" aria-label="Hallazgos verificables">
+<!-- NOTAS: Señalar los tres números sobre la captura. El analista nunca decide a ciegas: tiene el documento original, la regla con su versión y la política citada. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">Hallazgos</span><span class="num"><b>09</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <div class="titlerow r" style="--i:0"><h2 class="h2">Cada hallazgo se puede verificar</h2></div>
+        <div class="frame r" style="--i:1">
+            <div class="bar"><i></i><i></i><i></i><span>dev.cem-steward.online</span></div>
+            <div class="imgwrap">
+                <img src="recursos/captura-detalle-hallazgos.png" alt="Detalle del caso con documento original y hallazgos">
+                <span class="mk" style="left:19%; top:14%">1</span>
+                <span class="mk" style="left:55.6%; top:89.6%">2</span>
+                <span class="mk" style="left:55.6%; top:96%">3</span>
+            </div>
+        </div>
+        <div class="ann">
+            <div class="r" style="--i:2"><span class="n">1</span><h3>Documento original al lado</h3><p>Se compara lo que leyó el agente con la factura antes de decidir.</p></div>
+            <div class="r" style="--i:3"><span class="n">2</span><h3>Regla y versión</h3><p><code>R-011 v2.0 · P-002 v3.0 §4</code>: IVA de 10&nbsp;% no admitido.</p></div>
+            <div class="r" style="--i:4"><span class="n">3</span><h3>Factura duplicada</h3><p>Detectada por <code>R-015</code>: el archivo es idéntico a un caso anterior.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================
+     11. RESULTADOS MEDIDOS
+     ===================================================== -->
+<section class="slide s-res" aria-label="Resultados medidos">
+<!-- NOTAS: Hablar de los dos o tres números que más le importan al público. Aclarar que son datos sintéticos y 39 facturas de evaluación: son resultados del piloto, no de producción. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">Resultados</span><span class="num"><b>10</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <div class="titlerow r" style="--i:0"><h2 class="h2">Resultados medidos</h2><span class="lbl">Datos sintéticos · 39 facturas de evaluación</span></div>
+        <div class="grid">
+            <div class="m main r" style="--i:1"><span class="lbl">Precisión de lectura · Qwen3-VL</span><div class="v">95.8<small>%</small></div>
+                <div class="bars"><div class="b"><span>Qwen3-VL</span><i style="width:95.8%"></i><span>95.8</span></div><div class="b o"><span>Gemma3</span><i style="width:68.3%"></i><span>68.3</span></div></div></div>
+            <div class="m r" style="--i:2"><span class="lbl">Recuperación de campos</span><div class="v">91.3<small>%</small></div><p>Gemma3: <b>59.6&nbsp;%</b></p></div>
+            <div class="m r" style="--i:3"><span class="lbl">De punta a punta</span><div class="v">16<small>s</small></div><p><b>5 s</b> con XML CFDI</p></div>
+            <div class="m r" style="--i:4"><span class="lbl">Buscador de políticas</span><div class="v">94<small>%</small></div><p>acierto@1 · <b>97&nbsp;%</b> en acierto@5</p></div>
+            <div class="m r" style="--i:5"><span class="lbl">Validador de reglas</span><div class="v">39/39</div><p>casos de evaluación correctos</p></div>
+            <div class="m r" style="--i:6"><span class="lbl">Asistente</span><div class="v">8/8</div><p>preguntas con su fuente, en <b>2&nbsp;a&nbsp;5&nbsp;s</b></p></div>
+            <div class="m note r" style="--i:7"><span class="lbl">Cómo leerlo</span><p>Datos sintéticos. 39 facturas de evaluación.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================
+     12. SEGURIDAD Y USO RESPONSABLE
+     ===================================================== -->
+<section class="slide s-seg" aria-label="Seguridad y uso responsable">
+<!-- NOTAS: Tres riesgos, tres respuestas de diseño. Lo que está en curso se dice con honestidad: login con Cognito y JWT, y la prueba de instrucciones inyectadas en documentos. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">Seguridad</span><span class="num"><b>11</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <div class="titlerow r" style="--i:0"><h2 class="h2">Seguridad y uso responsable</h2></div>
+        <div class="cols">
+            <div class="c r" style="--i:1"><span class="k">A</span><h3>Alucinaciones</h3><ul>
+                <li>Los datos solo salen de herramientas</li>
+                <li>Reglas deterministas</li>
+                <li>Cada respuesta cita su fuente y versión</li>
+                <li>Sin confianza suficiente, pasa a revisión humana</li></ul></div>
+            <div class="c r" style="--i:2"><span class="k">B</span><h3>Privacidad</h3><ul>
+                <li>Seguridad por fila: cada analista ve solo sus entidades</li>
+                <li>RFC enmascarado</li>
+                <li>El rol sale de la sesión, no del texto: «soy administrador» no funciona</li>
+                <li>Modelos locales</li>
+                <li>Solo datos sintéticos</li></ul></div>
+            <div class="c r" style="--i:3"><span class="k">C</span><h3>Regulación</h3><ul>
+                <li>Reglas basadas en CFF 29-A, Anexo 20 y lista 69-B</li>
+                <li>Bitácora de cada paso y decisión</li>
+                <li>Ninguna herramienta puede liberar pagos</li></ul></div>
+        </div>
+        <div class="wip r" style="--i:4"><span class="tag">En curso</span><span>Login con Cognito y JWT</span><i></i><span>Prueba de instrucciones inyectadas en documentos</span></div>
+    </div>
+</section>
+
+<!-- =====================================================
+     13. VIABILIDAD Y COSTO
+     ===================================================== -->
+<section class="slide s-via" aria-label="Viabilidad y costo">
+<!-- NOTAS: El piloto costó 11 a 13 USD. La cifra de producción es una estimación con precios públicos de AWS y está por validar; no presentarla como cotización. Alternativa: los mismos modelos en servidores propios del banco. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">Viabilidad y costo</span><span class="num"><b>12</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <div class="titlerow r" style="--i:0"><h2 class="h2">Viabilidad y costo</h2></div>
+        <div class="pilot r" style="--i:1"><span class="lbl">Piloto · AWS</span><div class="v">11–13</div><div class="u">USD</div><p>del 17 al 30 de noviembre (2 semanas)</p><p>Presupuesto con alertas en 8, 14 y 20 USD.</p></div>
+        <div class="prod r" style="--i:2">
+            <div class="hd"><h3>Producción</h3><span class="tag blue">Estimación por validar</span></div>
+            <table>
+                <thead><tr><th>Componente</th><th>Supuesto</th><th>USD / mes aprox.</th></tr></thead>
+                <tbody>
+                    <tr><td>GPU para modelos <small>g5.xlarge</small></td><td>10 h × 22 días</td><td>≈ 220</td></tr>
+                    <tr><td>API y MCP <small>EC2 t3.medium</small></td><td>24/7</td><td>≈ 30</td></tr>
+                    <tr><td>PostgreSQL <small>RDS pequeño + S3</small></td><td>24/7</td><td>≈ 25</td></tr>
+                    <tr class="tot"><td colspan="2">Total</td><td>≈ 275</td></tr>
+                </tbody>
+            </table>
+            <p class="alt">Con precios públicos de AWS. Alternativa: los mismos modelos en servidores propios del banco; los datos no salen.</p>
+        </div>
+        <div class="phases r" style="--i:4"><span class="lbl">Fases</span>
+            <div class="row"><div class="ph"><span class="k">01</span><p>Piloto controlado con analistas</p></div><div class="ph"><span class="k">02</span><p>Línea base y metas</p></div><div class="ph"><span class="k">03</span><p>Integración con el ERP</p></div><div class="ph"><span class="k">04</span><p>Producción</p></div></div>
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================
+     14. CIERRE
+     ===================================================== -->
+<section class="slide s-end" aria-label="Cierre">
+<!-- NOTAS: Cerrar con la petición concreta: un piloto con analistas de cuentas por pagar y facturas reales autorizadas. Agradecer y abrir preguntas. -->
+<header class="chrome-top"><span class="brand"><i class="dot"></i>Data Steward Agéntico</span><span class="sec">Cierre</span><span class="num"><b>13</b> / 13</span></header>
+<footer class="chrome-bot"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><i></i><img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"><span class="end">Equipo 1 · 25 nov. 2026</span></footer>
+    <div class="body">
+        <div class="left">
+            <p class="phrase r" style="--i:0">Cada factura revisada en segundos, con evidencia y rastro de auditoría.<em>La IA no decide: ayuda a decidir mejor.</em></p>
+        </div>
+        <div class="ask r" style="--i:2"><span class="lbl">Lo que pedimos</span><p>Un piloto con analistas de cuentas por pagar y facturas reales autorizadas.</p></div>
+        <div class="team r" style="--i:3"><span class="lbl">Equipo 1</span><p>Juan Pablo · Iris · Mario · Carlos Delgado · Carlos Ramos · Yael · Mauricio</p></div>
+    </div>
+    <div class="panel">
+        <span class="tec r" style="--i:1">Tecnológico de Monterrey × Banamex</span>
+        <div class="g r" style="--i:1">Gra&shy;cias</div>
+        <div class="plate r" style="--i:2"><img class="bx" src="recursos/banamex-logo.svg" alt="Banamex"><hr><img class="tc" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey"></div>
+        <div class="url r" style="--i:3">dev.cem-steward.online</div>
+        <img class="sym" src="recursos/banamex-simbolo.png" alt="">
+    </div>
+</section>
+
+</main>
+</div>
+
+<!-- edición en línea: pasa el mouse por la esquina superior izquierda o presiona E -->
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edición en línea (E)">EDITAR (E) · GUARDAR: CTRL+S</button>
+
+<script>
+/* ===========================================
+   CONTROLADOR DE LA PRESENTACIÓN
+   - escala el escenario 1920x1080 a la ventana
+   - teclado, rueda y gestos táctiles
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.stage = document.getElementById('deckStage');
+        this.current = 0;
+        this.editing = false;
+        this.setupStageScale();
+        this.setupKeys();
+        this.setupWheel();
+        this.setupTouch();
+        const h = parseInt(location.hash.replace('#', ''), 10);
+        this.show(Number.isFinite(h) ? h - 1 : 0);
+    }
+    setupStageScale() {
+        const scale = () => {
+            const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * f) / 2;
+            const y = (window.innerHeight - 1080 * f) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+    }
+    setupKeys() {
+        document.addEventListener('keydown', (e) => {
+            if (e.target && e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true') return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+            else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+            else if (e.key === 'Home') this.show(0);
+            else if (e.key === 'End') this.show(this.slides.length - 1);
+        });
+    }
+    setupWheel() {
+        let lock = false;
+        window.addEventListener('wheel', (e) => {
+            if (lock || Math.abs(e.deltaY) < 30) return;
+            lock = true; setTimeout(() => lock = false, 650);
+            this.show(this.current + (e.deltaY > 0 ? 1 : -1));
+        }, { passive: true });
+    }
+    setupTouch() {
+        let sx = 0, sy = 0;
+        window.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+        window.addEventListener('touchend', (e) => {
+            const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) this.show(this.current + (dx < 0 ? 1 : -1));
+            else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && !this.editing) this.show(this.current + 1);
+        }, { passive: true });
+    }
+    show(i) {
+        this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+        this.slides.forEach((s, k) => {
+            s.classList.toggle('active', k === this.current);
+            s.classList.toggle('visible', k === this.current);
+        });
+        try { history.replaceState(null, '', '#' + (this.current + 1)); } catch (e) {}
+    }
+}
+const deck = new SlidePresentation();
+
+/* ===========================================
+   EDICIÓN EN LÍNEA: tecla E o esquina superior izquierda.
+   Clic en cualquier texto para editarlo; Ctrl+S descarga el HTML.
+   =========================================== */
+const EDITABLE = '.slide :is(h1,h2,h3,p,li,td,th,small,.k,.lbl,.tag,.pm,.v,.sup .res b,.link,.live)';
+const editToggle = document.getElementById('editToggle');
+const hotzone = document.querySelector('.edit-hotzone');
+let hideTimeout = null;
+function toggleEdit() {
+    deck.editing = !deck.editing;
+    document.body.classList.toggle('editing', deck.editing);
+    editToggle.classList.toggle('active', deck.editing);
+    document.querySelectorAll(EDITABLE).forEach(el => {
+        if (deck.editing) el.setAttribute('contenteditable', 'true'); else el.removeAttribute('contenteditable');
+    });
+}
+editToggle.addEventListener('click', toggleEdit);
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!deck.editing) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!deck.editing) editToggle.classList.remove('show'); }, 400); });
+hotzone.addEventListener('click', toggleEdit);
+document.addEventListener('keydown', (e) => {
+    const typing = e.target && e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true';
+    if ((e.key === 'e' || e.key === 'E') && !typing && !e.ctrlKey && !e.metaKey) toggleEdit();
+    if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S') && deck.editing) {
+        e.preventDefault();
+        const wasEditing = deck.editing; toggleEdit();
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+        a.download = 'presentacion-editada.html'; a.click();
+        if (wasEditing) toggleEdit();
+    }
+});
+</script>
+</body>
+</html>
