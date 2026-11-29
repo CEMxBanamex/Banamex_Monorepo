@@ -1,3 +1,4 @@
+import RespuestaProgresiva from './RespuestaProgresiva.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import './Asistente.css'
 import { Bot, ArrowUp, Square, Loader } from 'lucide-react'
@@ -81,6 +82,7 @@ export default function Asistente({ casoId = null }) {
       return
     }
 
+    const inicioConsulta = performance.now()
     bloqueo.current = true
     setOcupado(true)
     setAviso('')
@@ -103,6 +105,7 @@ export default function Asistente({ casoId = null }) {
         terminado: false,
         abierto: false,
         duracion: null,
+        tiempoConsulta: null,
       },
     ])
 
@@ -163,10 +166,12 @@ export default function Asistente({ casoId = null }) {
         }
 
         recibioRespuesta = true
+        const tiempoConsulta = Math.max(0, performance.now() - inicioConsulta)
 
         actualizar(id, (turno) => ({
           ...turno,
           respuesta: contenido.respuesta,
+          tiempoConsulta,
           simulado: contenido.simulado !== false,
           fuentes: contenido.fuentes ?? [],
           duracion: Number.isFinite(contenido.duracion_ms)
@@ -365,7 +370,8 @@ export default function Asistente({ casoId = null }) {
               {turno.respuesta && (
                 <div className="asistente-respuesta">
                   <strong className="chat-autor"><Bot size={18} />{turno.simulado ? 'Asistente · simulación' : 'Asistente'}</strong>
-                  <p>{turno.respuesta}</p>
+                  {turno.tiempoConsulta !== null && <span className="respuesta-tiempo" aria-label="Tiempo de consulta">Respuesta en {(turno.tiempoConsulta / 1000).toFixed(1)} s</span>}
+                  <RespuestaProgresiva texto={turno.respuesta} />
                   {turno.fuentes.length > 0 && (
                     <section aria-label="Fuentes de la respuesta">
                       <strong>Fuentes</strong>
