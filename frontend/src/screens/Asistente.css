@@ -138,3 +138,6 @@
     padding-bottom: 280px;
   }
 }
+.respuesta-tiempo { display: block; margin: 5px 0 12px; color: var(--texto-2); font-size: 12px; }
+.respuesta-cursor { display: inline-block; width: 5px; height: 1em; margin-left: 3px; vertical-align: text-bottom; background: var(--texto-2); }
+.respuesta-completar { font-size: 12px; margin: 0 0 12px; }
