@@ -53,6 +53,9 @@ este borrador no verifica su existencia ni los permisos de acceso.
 \## POST /api/chat/consulta
 
 
+> **Retirado (2026-12-03):** este endpoint respondía sin autenticación y se quitó del backend. El chat real es `POST /api/chat/stream`, que exige identidad. Lo de abajo queda como registro del contrato provisional.
+
+
 
 Devuelve HTTP 200 con:
 
