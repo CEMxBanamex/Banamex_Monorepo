@@ -8,6 +8,20 @@ import { Estado, Resultado, Banner } from '../components.jsx'
 import { CASOS } from '../data.js'
 import { CASOS_REALES, obtenerCasos } from '../api.js'
 
+const formatoFechaCaso = new Intl.DateTimeFormat('es-MX', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+
+function FechaCaso({ valor }) {
+  if (!valor) return '—'
+
+  const fecha = new Date(valor)
+  if (!valor.includes('T') || Number.isNaN(fecha.getTime())) return valor
+
+  return <time dateTime={valor} title={valor}>{formatoFechaCaso.format(fecha)}</time>
+}
+
 export default function Bandeja({ variante = 'normal', abrirCaso, ir, setVariante }) {
   const [buscar, setBuscar] = useState('')
   const [casos, setCasos] = useState([])
@@ -100,29 +114,31 @@ export default function Bandeja({ variante = 'normal', abrirCaso, ir, setVariant
   } else {
     contenido = (
       <>
-        <table className="tabla">
-          <thead>
-            <tr>
-              <th>ID del caso <ArrowDown size={14} style={{ verticalAlign: -2 }} /></th>
-              <th>Archivo</th><th>Tipo de revisión</th><th>Estado</th>
-              <th>Resultado sugerido</th><th>Fecha</th><th>Responsable</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtrados.map((c) => (
-              <tr key={c.id} className="click" onClick={() => abrirCaso(c)}>
-                <td><span className="id-caso">{c.id}</span></td>
-                <td>{c.archivo}</td>
-                <td>{c.tipo}</td>
-                <td><Estado valor={c.estado} /></td>
-                <td><Resultado valor={c.resultado} /></td>
-                <td className="num">{c.fecha}</td>
-                <td>{c.responsable}</td>
+        <div className="tabla-casos-contenedor" role="region" aria-label="Tabla de casos" tabIndex={0}>
+          <table className="tabla tabla-casos">
+            <thead>
+              <tr>
+                <th>ID del caso <ArrowDown size={14} style={{ verticalAlign: -2 }} /></th>
+                <th>Archivo</th><th>Tipo de revisión</th><th>Estado</th>
+                <th>Resultado sugerido</th><th>Fecha</th><th>Responsable</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="pie-tabla">
+            </thead>
+            <tbody>
+              {filtrados.map((c) => (
+                <tr key={c.id} className="click" onClick={() => abrirCaso(c)}>
+                  <td><span className="id-caso">{c.id}</span></td>
+                  <td>{c.archivo}</td>
+                  <td>{c.tipo}</td>
+                  <td><Estado valor={c.estado} /></td>
+                  <td><Resultado valor={c.resultado} /></td>
+                  <td className="num"><FechaCaso valor={c.fecha} /></td>
+                  <td>{c.responsable}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="pie-tabla pie-tabla-casos">
           <span>Mostrando {filtrados.length} de {casos.length} casos</span>
           <span>Resultado sugerido por el agente · la decisión es de la persona revisora</span>
         </div>
