@@ -44,7 +44,14 @@ module "s3" {
   source = "../../modules/s3"
 
   env             = local.env
-  allowed_origins = [local.frontend, "http://localhost:5173"]
+  # *.vercel.app: el mismo frontend para redes que bloquean el dominio propio (sube directo a S3).
+  # banamex-cem.vercel.app es el dominio de producción del proyecto de Vercel y recibe cada despliegue --prod.
+  allowed_origins = [
+    local.frontend,
+    "https://data-steward-cem.vercel.app",
+    "https://banamex-cem.vercel.app",
+    "http://localhost:5173",
+  ]
   force_destroy   = var.s3_force_destroy
   region          = var.region
 }
@@ -60,6 +67,10 @@ module "ssm" {
   manuales = {
     ollama_base_url = { tipo = "String", descripcion = "URL de Ollama en la laptop con GPU, por Tailscale (http://100.x.y.z:11434)." }
     image_tag       = { tipo = "String", descripcion = "Tag de las imágenes desplegadas. Lo escribe deploy.sh." }
+    # En dev estos tres se crearon a mano con la CLI; en prod los crea Terraform para no olvidarlos.
+    clave_identidad_mcp = { tipo = "SecureString", descripcion = "Clave (64 caracteres hex) con la que el backend firma la identidad que le pasa al MCP." }
+    mcp_dev_usuario     = { tipo = "String", descripcion = "Usuario fijo mientras auth_mode = dev (por ejemplo dev-ana)." }
+    vision_modelo       = { tipo = "String", descripcion = "Modelo de visión en Ollama (por ejemplo qwen3-vl:4b-instruct)." }
   }
 
   # Valores que no son secretos y que Terraform conoce.

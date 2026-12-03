@@ -235,14 +235,49 @@ jobs:
           node-version: '20'
       - run: npm install --global vercel@66.2.0
       - run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      # En *.vercel.app el navegador llama a /api en el mismo origen y Vercel la reenvía según frontend/vercel.json,
+      # que en el repo apunta a la API de dev. Aquí se cambia a la de prod antes del build (el build la congela).
+      - name: Proxy de /api hacia la API de prod
+        env:
+          DOMINIO: ${{ vars.DOMINIO }}
+        run: |
+          set -euo pipefail
+          archivo=frontend/vercel.json
+          jq --arg destino "https://api.$DOMINIO/api/:path*" \
+            '(.rewrites // [] | map(select(.source == "/api/:path*"))) as $r
+             | if ($r | length) == 0 then . else (.rewrites[] | select(.source == "/api/:path*") | .destination) = $destino end' \
+            "$archivo" > "$archivo.tmp"
+          mv "$archivo.tmp" "$archivo"
+          if grep -q "api-dev\." "$archivo"; then
+            echo "::error::frontend/vercel.json todavía apunta a la API de dev."
+            exit 1
+          fi
+          jq -c '.rewrites // []' "$archivo"
       - name: Build
         env:
           VITE_API_URL: https://api.${{ vars.DOMINIO }}
+          # Mismo usuario fijo que dev mientras el backend corre con AUTH_MODE=dev (sin login real). Se quita al
+          # activar Cognito.
+          VITE_API_DEV_USUARIO: dev-ana
           # El chat usa el backend real (grafo de S3-15 e historial en PostgreSQL) en vez de respuestas simuladas.
           VITE_CHAT_REAL: "true"
         run: vercel build --prod --token="$VERCEL_TOKEN"
-      # El dominio de producción (app.<DOMINIO>) se asigna en la configuración del proyecto de Vercel.
-      - run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+      # --prod actualiza los dominios de producción del proyecto (banamex-cem.vercel.app y, si existe, app.<DOMINIO>).
+      - name: Deploy y alias data-steward-cem.vercel.app
+        run: |
+          set -o pipefail
+          url="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
+          echo "Despliegue: $url"
+          # Alias para redes que bloquean el dominio propio (la del Tec lo clasifica como "parked"). Con la API REST
+          # y no con "vercel alias", igual que en dev. Si falla, el despliegue ya está hecho: solo se avisa.
+          api="https://api.vercel.com"
+          id="$(curl -sS --fail-with-body -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "$api/v13/deployments/${url#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id)"
+          if ! curl -sS --fail-with-body -X POST -H "Authorization: Bearer $VERCEL_TOKEN" \
+            -H "Content-Type: application/json" -d '{"alias":"data-steward-cem.vercel.app"}' \
+            "$api/v2/deployments/$id/aliases?teamId=$VERCEL_ORG_ID" | jq -r '"Alias: https://" + .alias'; then
+            echo "::warning::No se pudo asignar data-steward-cem.vercel.app. Prod sigue disponible en banamex-cem.vercel.app."
+          fi
 
   release:
     name: release
