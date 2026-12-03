@@ -30,12 +30,39 @@ resource "aws_cognito_user_pool" "este" {
     email_sending_account = "COGNITO_DEFAULT"
   }
 
-  # Nadie se registra solo: las cuentas las crea quien administra el pool y les asigna su grupo.
+  # Auto-registro: cualquiera crea su cuenta y verifica su correo, pero entra sin grupo. Sin grupo el backend solo
+  # le muestra el estado de su solicitud; el administrador la aprueba agregándolo a un grupo desde la app.
   admin_create_user_config {
-    allow_admin_create_user_only = true
+    allow_admin_create_user_only = !var.permitir_auto_registro
   }
 
-  mfa_configuration   = "OFF"
+  verification_message_template {
+    default_email_option = "CONFIRM_WITH_CODE"
+    email_subject        = "Data Steward: tu código de verificación"
+    email_message        = "Tu código para verificar el correo en Data Steward es {####}. Vence en 24 horas."
+  }
+
+  # Nombre obligatorio para que el administrador sepa quién pide acceso. No se puede cambiar después de crear el pool.
+  schema {
+    name                     = "name"
+    attribute_data_type      = "String"
+    required                 = true
+    mutable                  = true
+    developer_only_attribute = false
+
+    string_attribute_constraints {
+      min_length = 1
+      max_length = 100
+    }
+  }
+
+  # Segundo factor obligatorio con app autenticadora (TOTP). SMS necesita SNS y el correo como factor necesita SES,
+  # que el Learner Lab no ofrece. Cognito no puede exigirlo solo a un grupo, así que aplica a todos.
+  mfa_configuration = "ON"
+  software_token_mfa_configuration {
+    enabled = true
+  }
+
   deletion_protection = "INACTIVE" # permite terraform destroy al cerrar el lab
 }
 
@@ -65,6 +92,18 @@ resource "aws_cognito_user_pool_client" "frontend" {
     "ALLOW_USER_SRP_AUTH",
     "ALLOW_REFRESH_TOKEN_AUTH",
   ]
+
+  # Tokens cortos: si el administrador deshabilita a alguien, pierde el acceso en minutos. La sesión se renueva sola
+  # con el refresh token mientras siga habilitado.
+  id_token_validity      = 30
+  access_token_validity  = 30
+  refresh_token_validity = 12
+  token_validity_units {
+    id_token      = "minutes"
+    access_token  = "minutes"
+    refresh_token = "hours"
+  }
+  enable_token_revocation = true
 
   # No revela si un correo está registrado o no.
   prevent_user_existence_errors = "ENABLED"
