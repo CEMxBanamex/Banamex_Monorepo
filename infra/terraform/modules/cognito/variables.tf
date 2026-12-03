@@ -10,6 +10,12 @@ variable "grupos" {
   default     = ["analista", "administrador"]
 }
 
+variable "permitir_auto_registro" {
+  description = "true: cualquiera crea su cuenta (queda sin grupo hasta que un administrador la aprueba). false: solo el administrador crea cuentas."
+  type        = bool
+  default     = true
+}
+
 variable "callback_urls" {
   description = "URLs del frontend a las que Cognito regresa después del login."
   type        = list(string)

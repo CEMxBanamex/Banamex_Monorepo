@@ -46,25 +46,10 @@ class TestChatProvisional(unittest.TestCase):
         self.client = TestClient(app, headers={"X-Usuario": "dev-ana", "X-Rol": "analista"})
         self.addCleanup(self.client.close)
 
-    def test_consulta_provisional_con_caso(self):
-        respuesta = self.client.post(
-            "/api/chat/consulta",
-            json={"mensaje": "Hola", "caso_id": "F-1042"},
-        )
+    def test_endpoint_provisional_sin_autenticacion_ya_no_existe(self):
+        respuesta = self.client.post("/api/chat/consulta", json={"mensaje": "Hola"})
 
-        self.assertEqual(respuesta.status_code, 200)
-        modelo = RespuestaEvent.model_validate(respuesta.json())
-        self.assertEqual(modelo.caso_id, "F-1042")
-        self.assertTrue(modelo.simulado)
-
-    def test_consulta_provisional_sin_caso(self):
-        respuesta = self.client.post(
-            "/api/chat/consulta",
-            json={"mensaje": "Hola"},
-        )
-
-        self.assertEqual(respuesta.status_code, 200)
-        self.assertIsNone(respuesta.json()["caso_id"])
+        self.assertEqual(respuesta.status_code, 404)
 
     def test_entradas_invalidas(self):
         entradas = [
@@ -77,7 +62,7 @@ class TestChatProvisional(unittest.TestCase):
             {"mensaje": "Hola", "rol": "administrador"},
         ]
 
-        for ruta in ("/api/chat/consulta", "/api/chat/stream"):
+        for ruta in ("/api/chat/stream",):
             for entrada in entradas:
                 with self.subTest(ruta=ruta, entrada=entrada):
                     respuesta = self.client.post(ruta, json=entrada)

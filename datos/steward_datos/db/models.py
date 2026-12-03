@@ -13,7 +13,7 @@ from typing import Any, Optional
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint,
-    Identity, Index, Integer, Numeric, SmallInteger, String, Text, UniqueConstraint, func,
+    Identity, Index, Integer, Numeric, SmallInteger, String, Text, UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -28,6 +28,7 @@ SEVERIDADES = ("error", "adv", "info")
 ACCIONES_BITACORA = (
     "caso_creado", "extraccion", "politicas_consultadas", "regla_aplicada", "resultado_sugerido",
     "correccion", "comentario", "confirmacion", "escalamiento", "error", "politica_cargada",
+    "acceso_solicitado", "acceso_aprobado", "acceso_rechazado",
 )
 TONOS = ("info", "exito", "adv", "error")
 
@@ -423,6 +424,34 @@ class UsuarioEntidad(Base):
 
     usuario_id: Mapped[str] = mapped_column(Text, primary_key=True)  # sub de Cognito o X-Usuario en dev
     entidad_rfc: Mapped[str] = mapped_column(ForeignKey("entidades_receptoras.rfc"), primary_key=True)
+
+
+ESTADOS_SOLICITUD = ("pendiente", "aprobada", "rechazada")
+
+
+class SolicitudAcceso(Base):
+    """Solicitud de acceso al MVP (auto-registro en Cognito). El rol vive en el grupo de Cognito; esto es el registro
+    auditable y permite cortar el acceso al rechazar sin esperar a que caduque el token (migración 0005)."""
+    __tablename__ = "solicitudes_acceso"
+    __table_args__ = (
+        CheckConstraint(f"estado IN ({_en(ESTADOS_SOLICITUD)})", name="ck_solicitudes_estado"),
+        CheckConstraint("rol IN ('analista', 'administrador')", name="ck_solicitudes_rol"),
+        CheckConstraint("estado <> 'rechazada' OR coalesce(trim(motivo), '') <> ''", name="ck_solicitudes_motivo_rechazo"),
+        Index("ix_solicitudes_estado", "estado", "creada_en"),
+        Index("uq_solicitudes_correo", text("lower(correo)"), unique=True),
+    )
+
+    usuario_id: Mapped[str] = mapped_column(Text, primary_key=True)  # sub de Cognito o X-Usuario en dev
+    correo: Mapped[str] = mapped_column(Text)
+    nombre: Mapped[str] = mapped_column(Text)
+    area: Mapped[Optional[str]] = mapped_column(Text)
+    estado: Mapped[str] = mapped_column(String(10), default="pendiente", server_default="pendiente")
+    rol: Mapped[str] = mapped_column(String(13), default="analista", server_default="analista")
+    motivo: Mapped[Optional[str]] = mapped_column(Text)
+    revisado_por: Mapped[Optional[str]] = mapped_column(Text)
+    revisado_en: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    actualizada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 # Gobernanza de datos

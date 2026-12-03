@@ -1,0 +1,56 @@
+/* Acceso con Cognito y panel de solicitudes. Basado en el prototipo de Mauricio (PR 63, AccesoDemo.css). */
+
+.acceso-form { display: grid; gap: 16px; margin: 8px 0 20px; }
+.acceso-form label { display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
+.acceso-form input, .acceso-form textarea, .acceso-form select,
+.acceso-admin input, .acceso-admin textarea, .acceso-admin select {
+  width: 100%; min-height: 48px; padding: 11px 14px; border: 1px solid var(--borde); border-radius: 10px;
+  background: var(--superficie); color: var(--texto); font: inherit;
+}
+.acceso-form input:focus-visible, .acceso-admin input:focus-visible, .acceso-admin textarea:focus-visible,
+.acceso-admin select:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.acceso-ayuda { font-size: 13px; color: var(--texto-2); font-weight: 400; }
+.acceso-enlaces { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 4px; }
+.acceso-mensaje { background: var(--superficie-suave, var(--fondo)); color: var(--texto); padding: 12px 16px; border-radius: 10px; line-height: 1.5; margin: 0 0 16px; }
+.acceso-error { background: var(--error-bg); color: var(--error); }
+.acceso-qr { display: grid; justify-items: center; gap: 10px; padding: 16px; border: 1px solid var(--borde); border-radius: 14px; background: #fff; margin-bottom: 8px; }
+.acceso-qr img { width: 200px; height: 200px; image-rendering: pixelated; }
+.acceso-secreto { font-family: ui-monospace, monospace; font-size: 13px; letter-spacing: .05em; overflow-wrap: anywhere; color: #10242a; text-align: center; }
+.acceso-codigo { letter-spacing: .3em; font-size: 20px !important; text-align: center; }
+.acceso-estado { display: inline-flex; padding: 4px 10px; border-radius: 24px; font-size: 12px; font-weight: 600; background: var(--adv-bg); color: var(--adv); }
+.acceso-estado.aprobada { background: var(--exito-bg); color: var(--exito); }
+.acceso-estado.rechazada { background: var(--error-bg); color: var(--error); }
+
+/* Panel del administrador */
+.acceso-admin { max-width: 1080px; }
+.acceso-titulo { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+.acceso-titulo h1 { margin: 0 0 6px; }
+.acceso-titulo p { margin: 0; color: var(--texto-2); }
+.acceso-estadisticas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.acceso-estadisticas button { text-align: left; padding: 16px 18px; border: 1px solid var(--borde); border-radius: 14px; background: var(--superficie); cursor: pointer; }
+.acceso-estadisticas button.activo { border-color: var(--marca); box-shadow: 0 0 0 2px var(--azul-tenue, var(--borde)); }
+.acceso-estadisticas span { display: block; font-size: 13px; color: var(--texto-2); }
+.acceso-estadisticas strong { display: block; font-size: 28px; margin-top: 6px; }
+.acceso-busqueda { display: flex; align-items: center; gap: 8px; padding-left: 12px; margin-bottom: 16px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 10px; }
+.acceso-busqueda input { border: 0 !important; min-height: 44px; }
+.acceso-lista { display: grid; gap: 12px; }
+.acceso-solicitud { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 22px; border: 1px solid var(--borde); border-radius: 16px; background: var(--superficie); }
+.acceso-solicitud > div { min-width: 0; }
+.acceso-solicitud h2 { font-size: 18px; margin: 0 0 4px; }
+.acceso-solicitud p { margin: 4px 0; color: var(--texto-2); font-size: 14px; overflow-wrap: anywhere; }
+.acceso-vacio { text-align: center; padding: 42px 24px; background: var(--superficie); border: 1px dashed var(--borde); border-radius: 16px; color: var(--texto-2); }
+.acceso-revision { padding: 22px; margin-top: 20px; border: 2px solid var(--foco); border-radius: 16px; background: var(--superficie); display: grid; gap: 16px; }
+.acceso-revision h2 { font-size: 18px; margin: 0; }
+.acceso-revision label { display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
+.acceso-entidades { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; max-height: 260px; overflow: auto; padding: 4px; }
+.acceso-entidades label { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; }
+.acceso-entidades input { width: auto; min-height: 0; margin-top: 3px; }
+.acceso-entidades small { display: block; color: var(--texto-2); font-family: ui-monospace, monospace; }
+.acceso-botones { display: flex; flex-wrap: wrap; gap: 10px; }
+.acceso-btn-peligro { border-color: var(--error); color: var(--error); }
+
+@media (max-width: 600px) {
+  .acceso-solicitud { flex-direction: column; align-items: stretch; padding: 16px; }
+  .acceso-estadisticas { gap: 8px; }
+  .acceso-estadisticas button { padding: 12px 10px; }
+}
