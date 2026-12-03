@@ -114,6 +114,36 @@ def test_tools_reales_funcionan_con_el_rol_del_mcp():
         assert {e.caso_id for e in eventos} <= casos_visibles(ANA)
 
 
+def test_backend_lee_las_tablas_base_sin_restriccion():
+    """La política solo restringe al MCP. Los demás usuarios necesitan poder ejecutar las funciones de la política
+    aunque no las evalúen (migración 0006): antes de ella, el backend recibía "permission denied".
+    Se prueba con steward_backend porque sus permisos vienen de las migraciones; los de steward_carga los da
+    db/roles/03_permisos.sql, que no corre en la base de pruebas."""
+    rol = "steward_backend"
+    with sesion() as s:
+        if not s.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": rol}).scalar():
+            pytest.skip(f"El rol {rol} no existe en este servidor")
+        total = {t: s.execute(text(f"SELECT count(*) FROM {t}")).scalar() for t in [*TABLAS_POR_CASO, *TABLAS_POR_ENTIDAD]}
+    with sesion() as s:
+        s.execute(text(f"SET LOCAL ROLE {rol}"))
+        for tabla in [*TABLAS_POR_CASO, *TABLAS_POR_ENTIDAD]:
+            assert s.execute(text(f"SELECT count(*) FROM {tabla}")).scalar() == total[tabla], tabla
+        s.rollback()
+
+
+def test_backend_consulta_las_vistas_con_contexto():
+    with sesion() as s:
+        if not s.execute(text("SELECT 1 FROM pg_roles WHERE rolname = 'steward_backend'")).scalar():
+            pytest.skip("El rol steward_backend no existe en este servidor")
+    with sesion() as s:
+        s.execute(text("SET LOCAL ROLE steward_backend"))
+        fijar_en_bd(s, ANA)
+        assert s.execute(text("SELECT count(*) FROM v_casos")).scalar() > 0
+        # La misma forma que usa GET /api/bitacora para un analista.
+        s.execute(text("SELECT count(*) FROM bitacora WHERE caso_id IN (SELECT caso_id FROM v_casos)")).scalar()
+        s.rollback()
+
+
 def test_politicas_siguen_siendo_globales():
     with como_mcp(NADIE) as s:
         assert s.execute(text("SELECT count(*) FROM politica_fragmentos")).scalar() > 0
