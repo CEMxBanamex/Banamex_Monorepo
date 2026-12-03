@@ -4,7 +4,7 @@
 # En contenedor el servidor usa HTTP (streamable-http) en el puerto 8001, ruta /mcp, solo dentro de la red de Docker.
 
 # --- Etapa 1: dependencias en un entorno virtual ---
-FROM python:3.12-slim-bookworm AS dependencias
+FROM python:3.15-slim-bookworm AS dependencias
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
@@ -15,7 +15,7 @@ COPY mcp/requirements.txt /tmp/req/mcp.txt
 RUN pip install --no-cache-dir -r /tmp/req/datos.txt -r /tmp/req/mcp.txt watchfiles==1.1.1
 
 # --- Etapa 2: imagen final, sin herramientas de build y con usuario sin privilegios ---
-FROM python:3.12-slim-bookworm AS final
+FROM python:3.15-slim-bookworm AS final
 # La carpeta mcp/ no se importa (chocaría con el SDK `mcp`); el paquete del servidor es mcp/steward_mcp/.
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
