@@ -3,9 +3,12 @@ import { LayoutGrid, Bot, X, Moon, Sun } from 'lucide-react'
 import { Shell, Toast } from './components.jsx'
 import { USUARIOS, CASOS } from './data.js'
 import Login from './screens/Login.jsx'
+import Acceso from './screens/Acceso.jsx'
+import AdminAccesos from './screens/AdminAccesos.jsx'
+import { AUTH_REAL, cerrarSesion } from './auth.js'
 import Bandeja from './screens/Bandeja.jsx'
 import Subir from './screens/Subir.jsx'
-import { CASOS_REALES } from './api.js'
+import { CASOS_REALES, SESION_EXPIRADA } from './api.js'
 import DetalleReal from './screens/DetalleReal.jsx'
 import DetalleFactura from './screens/Detalle.jsx'
 import Validacion from './screens/Validacion.jsx'
@@ -14,6 +17,14 @@ import Asistente from './screens/Asistente.jsx'
 import './interfaz.css'
 
 const caso = (id) => CASOS.find((c) => c.id === id)
+const ROL_UI = { analista: 'Analista', administrador: 'Administrador' }
+// Usuario del Shell a partir de /api/me (Cognito). El rol lo decide el backend; aquí solo se muestra.
+function usuarioDeSesion(yo) {
+  const nombre = (yo.nombre || yo.correo || 'Usuario').trim()
+  const palabras = nombre.split(/\s+/)
+  const iniciales = (palabras[0][0] + (palabras.length > 1 ? palabras[palabras.length - 1][0] : '')).toUpperCase()
+  return { nombre, iniciales, rol: ROL_UI[yo.rol] || yo.rol, correo: yo.correo, esAdmin: yo.rol === 'administrador' }
+}
 const NUEVO = { id: 'F-1043', archivo: 'factura_1043.pdf', tipo: 'Factura', estado: 'revision', resultado: 'humana' }
 
 // Atajos para enseñar cada pantalla y sus estados sin recorrer el flujo completo.
@@ -42,6 +53,7 @@ const DEMO = [
 
 export default function App() {
   const [vista, setVista] = useState({ pantalla: 'login' })
+  const [sesion, setSesion] = useState(null) // /api/me cuando AUTH_REAL
   const [toast, setToast] = useState(null)
   const [menu, setMenu] = useState(false)
   const [chatAbierto, setChatAbierto] = useState(false)
@@ -59,6 +71,19 @@ export default function App() {
     return () => window.removeEventListener('keydown', cerrar)
   }, [])
   const cerrarToast = useCallback(() => setToast(null), [])
+  const entrar = useCallback((yo) => { setSesion(yo); setVista({ pantalla: 'casos', variante: 'normal' }) }, [])
+  // Un 401 de la API con Cognito: la sesión venció o se revocó. Vuelve al inicio de sesión.
+  useEffect(() => {
+    if (!AUTH_REAL) return undefined
+    const expirar = () => { setSesion(null); setChatAbierto(false); setVista({ pantalla: 'login', expirada: true }) }
+    window.addEventListener(SESION_EXPIRADA, expirar)
+    return () => window.removeEventListener(SESION_EXPIRADA, expirar)
+  }, [])
+  const salir = () => {
+    setChatAbierto(false)
+    if (AUTH_REAL) { cerrarSesion().finally(() => { setSesion(null); setVista({ pantalla: 'login' }) }); return }
+    setVista({ pantalla: 'login' })
+  }
 
   const ir = (pantalla) => { if (pantalla === 'asistente') { setChatAbierto(true); return }; setVista({ pantalla, variante: 'normal' }); window.scrollTo(0, 0) }
   const abrirCaso = (c) => {
@@ -79,13 +104,17 @@ export default function App() {
 
   const { pantalla } = vista
   let contenido
-  if (pantalla === 'login') {
-    contenido = <Login expirada={vista.expirada} onEntrar={() => ir('casos')} />
+  if (pantalla === 'login' || (AUTH_REAL && !sesion)) {
+    contenido = AUTH_REAL
+      ? <Acceso expirada={vista.expirada} onListo={entrar} />
+      : <Login expirada={vista.expirada} onEntrar={() => ir('casos')} />
   } else {
-    const usuario = pantalla === 'validacion' ? USUARIOS.diego : USUARIOS.ana
+    const usuario = AUTH_REAL ? usuarioDeSesion(sesion) : pantalla === 'validacion' ? USUARIOS.diego : USUARIOS.ana
     const activo = pantalla === 'factura' || pantalla === 'validacion' ? 'casos' : pantalla
     let pagina
-    if (pantalla === 'casos') {
+    if (pantalla === 'administrador' && usuario.esAdmin) {
+      pagina = <AdminAccesos toast={setToast} usuarioId={sesion.usuario_id} />
+    } else if (pantalla === 'casos') {
       pagina = <Bandeja variante={vista.variante} abrirCaso={abrirCaso} ir={ir} setVariante={(v) => setVista({ ...vista, variante: v })} />
       } else if (pantalla === 'asistente') {
       pagina = <Asistente />
@@ -112,7 +141,7 @@ export default function App() {
       pagina = <Bitacora toast={setToast} />
     }
     contenido = (
-      <Shell activo={activo} usuario={usuario} ir={ir} onSalir={() => { setChatAbierto(false); setVista({ pantalla: 'login' }) }}>
+      <Shell activo={activo} usuario={usuario} ir={ir} onSalir={salir}>
         <div className={`espacio-trabajo ${chatAbierto ? 'chat-abierto' : ''}`}>
           <div className="pagina-trabajo">{pagina}</div>
           <aside className="chat-panel" hidden={!chatAbierto} aria-label="Panel del asistente">
@@ -133,7 +162,7 @@ export default function App() {
       <button className="tema-boton" aria-label={tema === 'oscuro' ? 'Activar modo claro' : 'Activar modo oscuro'} onClick={() => setTema(tema === 'oscuro' ? 'claro' : 'oscuro')}>
         {tema === 'oscuro' ? <Sun size={19} /> : <Moon size={19} />}
       </button>
-      {pantalla !== 'login' && !chatAbierto && <button className="chat-lanzador" aria-label="Abrir asistente" aria-expanded={false} onClick={() => setChatAbierto(true)}><Bot size={23} /><span>Asistente</span></button>}
+      {pantalla !== 'login' && (!AUTH_REAL || sesion) && !chatAbierto && <button className="chat-lanzador" aria-label="Abrir asistente" aria-expanded={false} onClick={() => setChatAbierto(true)}><Bot size={23} /><span>Asistente</span></button>}
       <Toast toast={toast} onCerrar={cerrarToast} />
       {!CASOS_REALES && !chatAbierto && <div className="demo">
         {menu && (

@@ -102,6 +102,10 @@ jobs:
           VITE_API_DEV_USUARIO: dev-ana
           # El chat usa el backend real (grafo de S3-15 e historial en PostgreSQL) en vez de respuestas simuladas.
           VITE_CHAT_REAL: "true"
+          # Cognito: solo se activa si existen las variables del repo COGNITO_USER_POOL_ID_DEV y COGNITO_CLIENT_ID_DEV.
+          # Vacías, el frontend sigue con el usuario fijo de VITE_API_DEV_USUARIO (backend en AUTH_MODE=dev).
+          VITE_COGNITO_USER_POOL_ID: ${{ vars.COGNITO_USER_POOL_ID_DEV }}
+          VITE_COGNITO_CLIENT_ID: ${{ vars.COGNITO_CLIENT_ID_DEV }}
         run: vercel build --token="$VERCEL_TOKEN"
       - name: Deploy y alias dev.<DOMINIO>
         run: |

@@ -185,7 +185,7 @@ export default function Asistente({ casoId = null }) {
         if (!conversacion.current.id) {
           const nueva = await fetch(CHAT_API + '/api/chat/conversaciones', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', ...identidadApi() },
+            headers: { 'Content-Type': 'application/json', ...(await identidadApi()) },
             body: JSON.stringify({ titulo: texto.slice(0, 200), caso_id: casoId }),
             signal: abortador.signal,
           })
@@ -205,7 +205,7 @@ export default function Asistente({ casoId = null }) {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
-          ...identidadApi(),
+          ...(await identidadApi()),
         },
         body: JSON.stringify({
           mensaje: texto,
