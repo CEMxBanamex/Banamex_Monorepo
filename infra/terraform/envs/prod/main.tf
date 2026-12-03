@@ -48,7 +48,7 @@ module "s3" {
   # banamex-cem.vercel.app es el dominio de producción del proyecto de Vercel y recibe cada despliegue --prod.
   allowed_origins = [
     local.frontend,
-    "https://data-steward.vercel.app",
+    "https://data-steward-cem.vercel.app",
     "https://banamex-cem.vercel.app",
     "http://localhost:5173",
   ]

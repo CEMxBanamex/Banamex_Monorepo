@@ -263,7 +263,7 @@ jobs:
           VITE_CHAT_REAL: "true"
         run: vercel build --prod --token="$VERCEL_TOKEN"
       # --prod actualiza los dominios de producción del proyecto (banamex-cem.vercel.app y, si existe, app.<DOMINIO>).
-      - name: Deploy y alias data-steward.vercel.app
+      - name: Deploy y alias data-steward-cem.vercel.app
         run: |
           set -o pipefail
           url="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
@@ -274,9 +274,9 @@ jobs:
           id="$(curl -sS --fail-with-body -H "Authorization: Bearer $VERCEL_TOKEN" \
             "$api/v13/deployments/${url#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id)"
           if ! curl -sS --fail-with-body -X POST -H "Authorization: Bearer $VERCEL_TOKEN" \
-            -H "Content-Type: application/json" -d '{"alias":"data-steward.vercel.app"}' \
+            -H "Content-Type: application/json" -d '{"alias":"data-steward-cem.vercel.app"}' \
             "$api/v2/deployments/$id/aliases?teamId=$VERCEL_ORG_ID" | jq -r '"Alias: https://" + .alias'; then
-            echo "::warning::No se pudo asignar data-steward.vercel.app. Prod sigue disponible en banamex-cem.vercel.app."
+            echo "::warning::No se pudo asignar data-steward-cem.vercel.app. Prod sigue disponible en banamex-cem.vercel.app."
           fi
 
   release:
