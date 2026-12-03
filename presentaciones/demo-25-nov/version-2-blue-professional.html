@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Steward Agéntico · Demo 25 de noviembre</title>
+
+<!-- ===== FUENTES: Space Grotesk (titulares y cifras) + Inter (texto) ===== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================================
+   TOKENS DEL TEMA
+   Sistema "blue professional" adaptado a la marca:
+   - Azul Tec (#0658a6) = acento principal (cifras, eyebrows, barras)
+   - Azul petróleo Banamex (#003746) = tinta de titulares
+   - Rojo Banamex (#ff1b44) = acento puntual (decisión humana, hallazgos)
+   Cambia estas variables para cambiar toda la presentación.
+   =========================================================== */
+:root {
+    --bg: #fbf9ef;
+    --stage-bg: #082a35;           /* franjas de letterbox fuera del escenario */
+    --slide-bg: var(--bg);
+
+    --blue: #0658a6;
+    --petrol: #003746;
+    --red: #ff1b44;
+    --red-ink: #c8102e;            /* rojo legible para texto pequeño */
+
+    --ink: #0a2b36;                /* titulares */
+    --text: #1d3943;
+    --muted: #4b616a;              /* texto de apoyo */
+    --light: #7c8d94;
+
+    --card: #f2f6f8;
+    --tint: #e2ecf5;
+    --border: rgba(6, 88, 166, 0.22);
+    --white: #ffffff;
+
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+
+    --pad-x: 120px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================================
+   viewport-base.css (completo, de la skill)
+   =========================================================== */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+    .deck-controls {
+        display: none !important;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* ===========================================================
+   BASE TIPOGRÁFICA
+   =========================================================== */
+.deck-stage {
+    font-family: var(--font-body);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .num, .eyebrow, .tag, .cta {
+    font-family: var(--font-display);
+}
+h1, h2 { text-wrap: balance; }
+h1 { font-weight: 700; letter-spacing: -0.025em; color: var(--ink); line-height: 1.02; }
+h2 { font-weight: 600; letter-spacing: -0.02em; color: var(--ink); line-height: 1.08; font-size: 62px; }
+h3 { font-weight: 600; letter-spacing: -0.015em; color: var(--ink); line-height: 1.15; }
+p, li { line-height: 1.45; }
+
+/* Transición suave entre láminas (el estado lo controlan .active/.visible) */
+.slide { transition: opacity 0.4s ease, visibility 0s linear 0.4s; }
+.slide.active, .slide.visible { transition: opacity 0.4s ease, visibility 0s; }
+
+/* ===========================================================
+   ANIMACIÓN DE ENTRADA (.reveal, con retardo en --d)
+   =========================================================== */
+.reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+    transition-delay: var(--d, 0s);
+}
+.slide.visible .reveal { opacity: 1; transform: none; }
+
+/* barras que crecen al entrar */
+.bar-fill { width: 0; transition: width 1.1s var(--ease); transition-delay: var(--d, 0.4s); }
+.slide.visible .bar-fill { width: var(--w); }
+
+/* ===========================================================
+   CABECERA DE LÁMINA (eyebrow a la izquierda, pastilla a la derecha)
+   =========================================================== */
+.sl-head {
+    position: absolute; top: 56px; left: var(--pad-x); right: var(--pad-x);
+    display: flex; justify-content: space-between; align-items: center;
+}
+.eyebrow {
+    font-weight: 600; font-size: 22px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--blue); display: flex; align-items: center; gap: 14px;
+}
+.eyebrow::before {
+    content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--red);
+}
+.tag {
+    font-weight: 500; font-size: 20px; color: var(--blue);
+    background: var(--tint); padding: 9px 22px; border-radius: 100px;
+}
+.sl-body {
+    position: absolute; top: 128px; left: var(--pad-x); right: var(--pad-x); bottom: 118px;
+    display: flex; flex-direction: column;
+}
+.sl-body > h2 { margin-bottom: 26px; }
+
+/* ===========================================================
+   COMPONENTES COMUNES
+   =========================================================== */
+.card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 30px 34px;
+}
+.num { font-weight: 700; color: var(--blue); line-height: 1; letter-spacing: -0.03em; }
+.lead { font-size: 28px; color: var(--muted); line-height: 1.45; }
+.small { font-size: 22px; color: var(--muted); line-height: 1.4; }
+.accent-line { display: flex; gap: 8px; }
+.accent-line i { display: block; height: 6px; border-radius: 3px; }
+.accent-line i:nth-child(1) { width: 84px; background: var(--blue); }
+.accent-line i:nth-child(2) { width: 26px; background: var(--red); }
+
+.callout {
+    background: var(--tint); border-left: 6px solid var(--blue); border-radius: 16px;
+    padding: 24px 30px; font-family: var(--font-display); font-weight: 500; color: var(--ink);
+    font-size: 30px; line-height: 1.35;
+}
+
+/* valor pendiente de medir: discreto, pero se nota que falta */
+.pend {
+    display: inline-block; font-family: var(--font-display); font-weight: 600; color: var(--red-ink);
+    background: rgba(255, 27, 68, 0.07); border: 2px dashed rgba(255, 27, 68, 0.55);
+    border-radius: 12px; padding: 2px 16px;
+}
+.badge-sup {
+    font-family: var(--font-display); font-weight: 600; font-size: 18px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--red-ink); background: rgba(255, 27, 68, 0.08);
+    border-radius: 100px; padding: 6px 16px;
+}
+
+/* marco de navegador para las capturas */
+.browser {
+    border-radius: 18px; overflow: hidden; background: #0f1b22;
+    border: 1.5px solid var(--border);
+    box-shadow: 0 30px 70px rgba(0, 55, 70, 0.16);
+}
+.b-bar { height: 44px; background: #e9eef1; display: flex; align-items: center; gap: 9px; padding: 0 18px; }
+.b-bar i { width: 12px; height: 12px; border-radius: 50%; background: #b9c5cb; display: block; }
+.b-url {
+    margin-left: 14px; flex: 1; max-width: 420px; height: 26px; border-radius: 13px; background: #fff;
+    font-family: var(--font-body); font-size: 15px; color: #4b616a; display: flex; align-items: center; padding: 0 14px;
+}
+.b-view { position: relative; line-height: 0; }
+.b-view img { display: block; width: 100%; height: auto; max-width: none; max-height: none; }
+
+/* lockup de logos Tec × Banamex (misma altura visual) */
+.lockup {
+    display: inline-flex; align-items: center; gap: 30px; background: var(--white);
+    border: 1.5px solid var(--border); border-radius: 100px; padding: 16px 40px 16px 20px;
+}
+.lockup .tec { height: 84px; width: 84px; display: block; }
+.lockup .bmx { height: 70px; width: auto; display: block; }
+.lockup .div { width: 2px; height: 56px; background: var(--border); border-radius: 1px; }
+
+/* ===========================================================
+   CHROME PERMANENTE (progreso, logos pequeños, contador, navegación)
+   =========================================================== */
+.chrome { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+.progress { position: absolute; left: 0; bottom: 0; width: 100%; height: 6px; background: rgba(6, 88, 166, 0.1); }
+.progress i { display: block; height: 100%; background: var(--blue); width: 0; transition: width 0.5s ease; }
+.progress i::after { content: ""; }
+.mini-logos {
+    position: absolute; left: var(--pad-x); bottom: 30px; display: flex; align-items: center; gap: 18px;
+    transition: opacity 0.3s ease;
+}
+.mini-logos img { display: block; }
+.mini-logos .tec { width: 38px; height: 38px; }
+.mini-logos .bmx { height: 32px; width: auto; }
+.mini-logos .sep { width: 2px; height: 28px; background: var(--border); }
+.mini-logos .nm { font-family: var(--font-display); font-weight: 500; font-size: 20px; color: var(--light); margin-left: 6px; }
+.deck-stage[data-hero="1"] .mini-logos { opacity: 0; }
+.nav { position: absolute; right: var(--pad-x); bottom: 26px; display: flex; align-items: center; gap: 14px; pointer-events: auto; }
+#counter { font-family: var(--font-display); font-weight: 500; font-size: 22px; color: var(--muted); letter-spacing: 0.05em; margin-right: 8px; }
+.nav button {
+    width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--border); background: var(--bg);
+    color: var(--blue); cursor: pointer; display: grid; place-items: center; transition: background 0.2s, color 0.2s, opacity 0.2s;
+}
+.nav button:hover { background: var(--blue); color: var(--bg); }
+.nav button:disabled { opacity: 0.3; cursor: default; }
+.nav svg { width: 22px; height: 22px; }
+
+/* ===========================================================
+   1. PORTADA
+   =========================================================== */
+.cover-deco {
+    position: absolute; right: 0; top: 0; width: 960px; height: 1080px;
+    background: var(--tint); clip-path: polygon(26% 0, 100% 0, 100% 100%, 0 100%);
+}
+.cover-sym { position: absolute; left: 1360px; top: 600px; width: 680px; opacity: 0.12; }
+.cover-dots { position: absolute; left: var(--pad-x); bottom: 110px; display: grid; grid-template-columns: repeat(6, 8px); gap: 14px; opacity: 0.3; }
+.cover-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); display: block; }
+.cover-main { position: absolute; left: var(--pad-x); top: 292px; width: 880px; }
+.cover-main h1 { font-size: 124px; margin: 34px 0 40px; }
+.cover-main .sub { font-family: var(--font-display); font-weight: 500; font-size: 42px; line-height: 1.25; color: var(--ink); letter-spacing: -0.01em; }
+.cover-main .sub b { font-weight: 700; color: var(--blue); }
+.cover-main .meta { font-family: var(--font-display); font-size: 24px; color: var(--muted); letter-spacing: 0.02em; margin-top: 44px; line-height: 1.5; }
+.cover-lock { position: absolute; left: var(--pad-x); top: 82px; }
+.cover-shot { position: absolute; left: 1000px; top: 320px; width: 820px; transform: rotate(0deg); }
+
+/* ===========================================================
+   2. EL PROBLEMA
+   =========================================================== */
+.prob { display: grid; grid-template-columns: 720px 1fr; gap: 70px; flex: 1; min-height: 0; }
+.prob > div:first-child { display: flex; flex-direction: column; justify-content: space-between; }
+.prob h2 { font-size: 74px; line-height: 1.08; margin: 18px 0 40px; }
+.prob h2 em { font-style: normal; color: var(--blue); }
+.prob-list { display: flex; flex-direction: column; gap: 16px; }
+.prob-row { display: flex; align-items: center; gap: 30px; padding: 20px 34px; flex: 1; }
+.prob-row .num { font-size: 44px; width: 70px; }
+.prob-row h3 { font-size: 34px; }
+.prob-row p { font-size: 24px; color: var(--muted); margin-top: 4px; }
+
+/* ===========================================================
+   3. IMPACTO
+   =========================================================== */
+.imp { display: grid; grid-template-columns: 840px 1fr; gap: 40px; flex: 1; min-height: 0; }
+.imp-big { display: flex; flex-direction: column; justify-content: center; padding: 40px 54px; }
+.imp-big .num { font-size: 330px; letter-spacing: -0.05em; display: flex; align-items: baseline; gap: 10px; }
+.imp-big .num span { font-size: 130px; letter-spacing: -0.02em; }
+.imp-big h3 { font-size: 44px; line-height: 1.15; margin: 20px 0 26px; max-width: 700px; }
+.imp-right { display: grid; grid-template-rows: auto 1fr auto; gap: 28px; min-height: 0; }
+.imp-manual { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 28px 38px; }
+.imp-manual .k { font-family: var(--font-display); font-weight: 600; font-size: 32px; color: var(--ink); }
+.imp-manual .v { font-size: 40px; white-space: nowrap; }
+.imp-manual .pend { white-space: nowrap; }
+.imp-sup { padding: 30px 38px; display: flex; flex-direction: column; justify-content: center; }
+.imp-sup .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.imp-sup .row span.t { font-size: 28px; color: var(--ink); font-family: var(--font-display); font-weight: 500; }
+.imp-sup .num { font-size: 120px; margin: 4px 0 8px; }
+.imp-sup .num small { font-size: 52px; font-weight: 600; letter-spacing: -0.01em; }
+.imp-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.imp-mini .card { padding: 24px 30px; display: flex; align-items: center; gap: 24px; }
+.imp-mini .num { font-size: 76px; }
+.imp-mini p { font-size: 25px; color: var(--ink); font-weight: 500; line-height: 1.3; }
+
+/* ===========================================================
+   4. LA SOLUCIÓN EN UNA FRASE
+   =========================================================== */
+.sol-deco1, .sol-deco2 { position: absolute; border-radius: 50%; border: 1.5px solid var(--border); }
+.sol-deco1 { width: 760px; height: 760px; right: -200px; top: -240px; opacity: 0.45; }
+.sol-deco2 { width: 540px; height: 540px; right: -90px; top: -130px; opacity: 0.45; }
+.sol-main { position: absolute; left: var(--pad-x); top: 205px; right: var(--pad-x); }
+.sol-main h1 { font-size: 138px; line-height: 1.04; }
+.sol-main h1 .mk { position: relative; display: inline-block; }
+.sol-main h1 .mk::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 14px; background: var(--red); opacity: 0.85; border-radius: 7px; z-index: -1; }
+.sol-main h1 .mk { z-index: 0; }
+.sol-cards { position: absolute; left: var(--pad-x); right: var(--pad-x); bottom: 140px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.sol-cards .card { padding: 30px 36px; display: flex; gap: 26px; align-items: flex-start; min-height: 260px; }
+.sol-cards .num { font-size: 52px; }
+.sol-cards h3 { font-size: 38px; line-height: 1.2; }
+.sol-cards p { font-size: 26px; color: var(--muted); margin-top: 10px; }
+
+/* ===========================================================
+   5. CÓMO FUNCIONA
+   =========================================================== */
+.steps { display: grid; grid-template-columns: repeat(6, 1fr); position: relative; margin-bottom: 30px; }
+.steps::before { content: ""; position: absolute; left: 140px; right: 140px; top: 38px; height: 3px; background: var(--border); }
+.step { position: relative; text-align: center; padding: 0 8px; }
+.step .c {
+    width: 78px; height: 78px; border-radius: 50%; background: var(--blue); color: var(--bg);
+    font-family: var(--font-display); font-weight: 700; font-size: 34px; display: grid; place-items: center; margin: 0 auto 18px;
+    border: 6px solid var(--bg); box-sizing: content-box; position: relative; top: -6px;
+}
+.step.human .c { background: var(--red); }
+.step h3 { font-size: 36px; }
+.step p { font-size: 22px; color: var(--muted); margin-top: 6px; }
+.how-bottom { display: flex; gap: 48px; flex: 1; min-height: 0; align-items: flex-start; }
+.how-card { flex: 1; padding: 34px 38px; align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.how-card h3 { font-size: 36px; }
+.path { display: flex; align-items: center; gap: 16px; font-size: 29px; color: var(--ink); font-weight: 500; line-height: 1.3; }
+.path .chip { flex: none; font-family: var(--font-display); font-weight: 600; font-size: 23px; color: var(--blue); background: var(--tint); border-radius: 100px; padding: 6px 16px; }
+.how-time { font-size: 27px; color: var(--muted); border-top: 1.5px solid var(--border); padding-top: 18px; }
+.how-time b { font-family: var(--font-display); color: var(--blue); font-weight: 700; }
+.how-shot { width: 900px; flex: none; }
+
+/* ===========================================================
+   6. ARQUITECTURA (diagrama HTML + conectores SVG)
+   =========================================================== */
+.dg { position: relative; width: 1680px; height: 730px; margin-top: -6px; }
+.dg svg.links { position: absolute; inset: 0; width: 1680px; height: 730px; max-width: none; max-height: none; overflow: visible; }
+.nd { position: absolute; border-radius: 18px; }
+.nd .k { font-family: var(--font-display); font-weight: 600; font-size: 25px; color: var(--ink); line-height: 1.2; letter-spacing: -0.01em; }
+.nd .s { font-size: 21px; color: var(--muted); line-height: 1.3; }
+.nd.solid { background: var(--white); border: 1.5px solid var(--border); padding: 18px 22px; }
+.nd.group { background: var(--card); border: 1.5px solid var(--border); }
+.nd.dashed { background: rgba(0, 55, 70, 0.04); border: 2px dashed rgba(0, 55, 70, 0.4); }
+.nd .glabel { position: absolute; left: 22px; top: 16px; font-family: var(--font-display); font-weight: 600; font-size: 23px; color: var(--blue); }
+.nd .glabel small { font-weight: 500; color: var(--muted); font-size: 21px; }
+.dg .chip {
+    position: absolute; font-family: var(--font-display); font-weight: 500; font-size: 22px; color: var(--blue);
+    background: var(--tint); border-radius: 100px; padding: 6px 18px; white-space: nowrap;
+}
+.dg .lbl { position: absolute; font-family: var(--font-display); font-weight: 500; font-size: 21px; color: var(--muted); text-align: center; }
+.flow { display: flex; flex-direction: column; gap: 6px; align-items: stretch; margin-top: 8px; }
+.flow span { font-family: var(--font-display); font-weight: 500; font-size: 21px; color: var(--ink); background: var(--tint); border-radius: 10px; padding: 5px 12px; text-align: center; position: relative; }
+.flow span + span::before { content: ""; position: absolute; left: 50%; top: -7px; width: 2px; height: 7px; background: var(--blue); }
+.flow span.hum { background: rgba(255, 27, 68, 0.1); color: var(--red-ink); font-weight: 600; margin-top: 8px; line-height: 1.2; }
+.model { position: absolute; left: 22px; right: 22px; background: var(--white); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+.model .k { font-size: 18px; font-family: var(--font-body); font-weight: 600; color: var(--blue); }
+.model .s { font-size: 20px; }
+
+/* ===========================================================
+   7. POR QUÉ LA DISEÑAMOS ASÍ
+   =========================================================== */
+.why { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 28px; flex: 1; min-height: 0; }
+.why .card { padding: 30px 34px; display: flex; flex-direction: column; }
+.why .n { font-family: var(--font-display); font-weight: 700; font-size: 26px; color: var(--blue); }
+.why h3 { font-size: 36px; line-height: 1.15; margin: 12px 0 auto; }
+.why .r { border-top: 1.5px solid var(--border); padding-top: 16px; margin-top: 16px; font-size: 25px; color: var(--muted); line-height: 1.35; }
+.why .r b { display: block; font-family: var(--font-display); font-size: 17px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); margin-bottom: 6px; }
+
+/* ===========================================================
+   8. DISEÑO INICIAL → LO QUE CONSTRUIMOS
+   =========================================================== */
+.evo { display: grid; grid-template-columns: 860px 1fr; gap: 48px; flex: 1; min-height: 0; align-items: center; }
+.evo-fig { background: var(--white); border: 1.5px solid var(--border); border-radius: 20px; padding: 18px; }
+.evo-fig img { display: block; width: 100%; height: auto; border-radius: 10px; max-width: none; max-height: none; }
+.evo-fig figcaption { font-family: var(--font-display); font-weight: 600; font-size: 22px; color: var(--muted); padding: 14px 6px 2px; letter-spacing: 0.02em; }
+.evo-list { display: flex; flex-direction: column; gap: 26px; }
+.evo-row { padding: 28px 36px; }
+.evo-row .chg { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-family: var(--font-display); font-weight: 600; font-size: 40px; color: var(--ink); letter-spacing: -0.015em; }
+.evo-row .chg .old { color: var(--light); text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+.evo-row .chg svg { width: 38px; height: 38px; color: var(--blue); flex: none; }
+.evo-row .chg .new { color: var(--blue); }
+.evo-row p { font-size: 28px; color: var(--muted); margin-top: 10px; }
+
+/* ===========================================================
+   9. DEMO EN VIVO
+   =========================================================== */
+.demo-deco { position: absolute; width: 900px; height: 900px; border-radius: 50%; border: 1.5px solid var(--border); left: -380px; bottom: -420px; opacity: 0.5; }
+.demo-left { position: absolute; left: var(--pad-x); top: 170px; width: 700px; }
+.demo-left h1 { font-size: 132px; margin: 22px 0 28px; }
+.cta {
+    display: inline-block; background: var(--blue); color: var(--bg); font-weight: 600; font-size: 32px;
+    padding: 18px 44px; border-radius: 100px; letter-spacing: 0.01em;
+}
+.demo-list { list-style: none; margin-top: 54px; display: flex; flex-direction: column; gap: 18px; }
+.demo-list li { display: flex; align-items: center; gap: 22px; font-size: 30px; color: var(--ink); font-weight: 500; }
+.demo-list .c { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--tint); color: var(--blue); font-family: var(--font-display); font-weight: 700; font-size: 24px; display: grid; place-items: center; }
+.demo-shot { position: absolute; left: 820px; top: 250px; width: 980px; }
+
+/* ===========================================================
+   10. CADA HALLAZGO SE PUEDE VERIFICAR
+   =========================================================== */
+.ver { display: grid; grid-template-columns: 1060px 1fr; gap: 56px; flex: 1; min-height: 0; align-items: center; }
+.mk-box { position: absolute; border: 3px solid var(--red); border-radius: 8px; }
+.mk-n {
+    position: absolute; width: 38px; height: 38px; border-radius: 50%; background: var(--red); color: #fff;
+    font-family: var(--font-display); font-weight: 700; font-size: 21px; display: grid; place-items: center; line-height: 1;
+    box-shadow: 0 0 0 4px rgba(251, 249, 239, 0.95);
+}
+.ann { display: flex; flex-direction: column; gap: 24px; }
+.ann .card { display: flex; gap: 24px; align-items: flex-start; padding: 26px 30px; }
+.ann .n {
+    flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--red); color: #fff;
+    font-family: var(--font-display); font-weight: 700; font-size: 26px; display: grid; place-items: center;
+}
+.ann h3 { font-size: 32px; }
+.ann p { font-size: 24px; color: var(--muted); margin-top: 6px; line-height: 1.38; }
+.ann p b { color: var(--blue); font-family: var(--font-display); font-weight: 600; }
+
+/* ===========================================================
+   11. RESULTADOS MEDIDOS
+   =========================================================== */
+.res { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 26px; flex: 1; min-height: 0; }
+.res .card { padding: 26px 32px; display: flex; flex-direction: column; }
+.res .num { font-size: 92px; }
+.res .num small { font-size: 46px; font-weight: 600; letter-spacing: -0.01em; }
+.res h3 { font-size: 28px; margin-top: 10px; line-height: 1.2; }
+.res .d { font-size: 22px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+.bars { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
+.bar { display: grid; grid-template-columns: 148px 1fr 74px; align-items: center; gap: 14px; font-size: 21px; color: var(--text); font-weight: 500; }
+.bar .tr { height: 20px; border-radius: 6px; background: var(--tint); overflow: hidden; }
+.bar .bar-fill { height: 100%; border-radius: 6px; background: var(--blue); }
+.bar.old .bar-fill { background: #9db6cc; }
+.bar b { font-family: var(--font-display); font-weight: 600; color: var(--blue); font-size: 22px; text-align: right; }
+.bar.old b { color: var(--muted); }
+.dots { margin-top: auto; display: flex; flex-wrap: wrap; gap: 9px; padding-top: 12px; }
+.dots i { width: 20px; height: 20px; border-radius: 50%; background: var(--blue); display: block; opacity: 0; transform: scale(0.4); transition: opacity 0.4s ease, transform 0.4s var(--ease); transition-delay: var(--dd, 0.5s); }
+.slide.visible .dots i { opacity: 1; transform: none; }
+.res-foot { font-size: 22px; color: var(--muted); margin-top: 18px; display: flex; align-items: center; gap: 12px; }
+.res-foot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+
+/* ===========================================================
+   12. SEGURIDAD Y USO RESPONSABLE
+   =========================================================== */
+.sec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; flex: 1; min-height: 0; }
+.sec .card { padding: 32px 36px; display: flex; flex-direction: column; }
+.sec .ic { width: 66px; height: 66px; border-radius: 18px; background: var(--tint); display: grid; place-items: center; color: var(--blue); }
+.sec .ic svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; max-width: none; max-height: none; }
+.sec h3 { font-size: 42px; margin: 22px 0 22px; }
+.sec ul { list-style: none; display: flex; flex-direction: column; gap: 18px; }
+.sec li { font-size: 29px; color: var(--text); line-height: 1.32; padding-left: 30px; position: relative; }
+.sec li::before { content: ""; position: absolute; left: 0; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--blue); }
+.sec-wip { margin-top: 24px; display: flex; align-items: center; gap: 30px; padding: 20px 34px; background: rgba(255, 27, 68, 0.05); border: 1.5px dashed rgba(255, 27, 68, 0.45); border-radius: 18px; }
+.sec-wip b { flex: none; font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--red-ink); }
+.sec-wip span.t { font-size: 27px; color: var(--ink); font-weight: 500; }
+.sec-wip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red-ink); flex: none; }
+
+/* ===========================================================
+   13. VIABILIDAD Y COSTO
+   =========================================================== */
+.via { display: grid; grid-template-columns: 560px 1fr; gap: 32px; }
+.via-pilot { padding: 34px 38px; display: flex; flex-direction: column; justify-content: center; }
+.via-pilot .lab { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); }
+.via-pilot .num { font-size: 104px; margin: 18px 0 10px; white-space: nowrap; }
+.via-pilot .num small { font-size: 44px; font-weight: 600; margin-left: 8px; letter-spacing: -0.01em; }
+.via-pilot p { font-size: 24px; color: var(--muted); margin-top: 10px; }
+.via-tab { padding: 28px 38px; }
+.via-tab .cap { font-size: 22px; color: var(--muted); margin-bottom: 12px; }
+.via-tab .cap b { color: var(--blue); font-family: var(--font-display); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th { font-family: var(--font-display); font-weight: 600; font-size: 19px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); text-align: left; padding: 10px 0; border-bottom: 1.5px solid var(--border); }
+td { font-size: 29px; color: var(--ink); padding: 21px 0; border-bottom: 1px solid var(--border); }
+td.s { color: var(--muted); font-size: 26px; }
+th:last-child, td:last-child { text-align: right; }
+td.v { font-family: var(--font-display); font-weight: 600; color: var(--blue); }
+tr.tot td { border-bottom: none; font-weight: 700; font-family: var(--font-display); font-size: 32px; padding-top: 18px; }
+tr.tot td.v { font-size: 44px; }
+.via2 { display: grid; grid-template-columns: 640px 1fr; gap: 32px; margin-top: 28px; flex: 1; min-height: 0; }
+.via-alt { padding: 28px 36px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.via-alt h3 { font-size: 32px; }
+.via-alt p { font-size: 25px; color: var(--muted); }
+.phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 28px 34px; align-items: start; position: relative; }
+.phases .ph { position: relative; }
+.phases .ph .c { width: 52px; height: 52px; border-radius: 50%; background: var(--blue); color: var(--bg); font-family: var(--font-display); font-weight: 700; font-size: 24px; display: grid; place-items: center; margin-bottom: 14px; }
+.phases .ph:last-child .c { background: var(--petrol); }
+.phases .ph p { font-size: 23px; color: var(--ink); font-weight: 500; line-height: 1.3; }
+.phases .ph::after { content: ""; position: absolute; top: 25px; left: 64px; right: -14px; height: 3px; background: var(--border); }
+.phases .ph:last-child::after { display: none; }
+.phases-t { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); }
+
+/* ===========================================================
+   14. CIERRE
+   =========================================================== */
+.end-c1, .end-c2 { position: absolute; border-radius: 50%; border: 1.5px solid var(--border); }
+.end-c1 { width: 720px; height: 720px; left: 1120px; top: 70px; opacity: 0.55; }
+.end-c2 { width: 520px; height: 520px; left: 1220px; top: 170px; opacity: 0.55; }
+.end-thanks { position: absolute; left: 1120px; top: 70px; width: 720px; height: 720px; display: grid; place-items: center; text-align: center; }
+.end-thanks .num { font-size: 120px; letter-spacing: -0.03em; }
+.end-thanks .accent-line { justify-content: center; margin-top: 22px; }
+.end-main { position: absolute; left: var(--pad-x); top: 88px; width: 980px; }
+.end-main h1 { font-size: 66px; line-height: 1.1; margin-top: 26px; font-weight: 700; }
+.end-main h1 span { color: var(--blue); display: block; margin-top: 16px; }
+.end-ask { margin-top: 38px; padding: 24px 32px; }
+.end-ask .lab { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--red-ink); }
+.end-ask p { font-size: 30px; color: var(--ink); font-weight: 500; line-height: 1.35; margin-top: 8px; }
+.end-foot { position: absolute; left: var(--pad-x); bottom: 70px; width: 940px; }
+.end-foot .cta { font-size: 30px; padding: 16px 40px; }
+.end-team { font-size: 22px; color: var(--muted); margin-top: 22px; line-height: 1.5; }
+.end-team b { color: var(--ink); font-weight: 600; }
+.end-lock { position: absolute; left: 1160px; top: 836px; }
+
+/* ===========================================================
+   EDICIÓN EN LÍNEA (tecla E)
+   =========================================================== */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 14px; left: 14px; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+    font-family: var(--font-display); font-weight: 600; font-size: 14px; background: var(--blue); color: #fff; border: 0;
+    border-radius: 100px; padding: 8px 16px; cursor: pointer;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+body.editing [contenteditable="true"] { outline: 2px dashed rgba(6, 88, 166, 0.35); outline-offset: 4px; cursor: text; }
+body.editing [contenteditable="true"]:focus { outline: 2px solid var(--blue); }
+</style>
+</head>
+<body>
+
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Modo edición (E) · Ctrl+S guarda">Editar texto (E)</button>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage" data-hero="1">
+
+<!-- ================= 1. PORTADA ================= -->
+<section class="slide hero active" data-hero="1">
+<!-- NOTAS: Presentarse en 10 s y pasar al problema. -->
+    <div class="cover-deco"></div>
+    <img class="cover-sym" src="recursos/banamex-simbolo.png" alt="">
+    <div class="cover-dots reveal" style="--d:.9s"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <div class="cover-lock reveal" style="--d:.05s">
+        <div class="lockup">
+            <img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey">
+            <span class="div"></span>
+            <img class="bmx" src="recursos/banamex-logo.svg" alt="Banamex">
+        </div>
+    </div>
+
+    <div class="cover-main">
+        <div class="accent-line reveal" style="--d:.15s"><i></i><i></i></div>
+        <h1 class="reveal" style="--d:.25s">Data Steward<br>Agéntico</h1>
+        <p class="sub reveal" style="--d:.4s">Revisión de facturas con IA que recomienda. <b>La persona decide.</b></p>
+        <p class="meta reveal" style="--d:.55s">Equipo 1 · Tecnológico de Monterrey × Banamex<br>25 de noviembre de 2026</p>
+    </div>
+
+    <div class="browser cover-shot reveal" style="--d:.5s">
+        <div class="b-bar"><i></i><i></i><i></i><span class="b-url">dev.cem-steward.online</span></div>
+        <div class="b-view"><img src="recursos/captura-login.png" alt="Pantalla de inicio de Data Steward"></div>
+    </div>
+</section>
+
+<!-- ================= 2. EL PROBLEMA ================= -->
+<section class="slide">
+<!-- NOTAS: Cada factura debe cumplir el CFF art. 29-A y el Anexo 20 (CFDI 4.0) del SAT. Estos son errores que sí aparecen en los casos de la demo. -->
+    <header class="sl-head"><span class="eyebrow">El problema</span><span class="tag">Revisión manual</span></header>
+    <div class="sl-body">
+        <div class="prob">
+            <div>
+                <h2 class="reveal">Revisar facturas a mano es <em>lento</em>, se escapan <em>errores</em> y no deja <em>rastro</em>.</h2>
+                <div class="callout reveal" style="--d:.2s">Cada factura debe cumplir el CFF art. 29-A y el Anexo 20 del SAT.</div>
+            </div>
+            <div class="prob-list">
+                <div class="card prob-row reveal" style="--d:.1s"><span class="num">01</span><div><h3>El total no cuadra</h3><p>No coincide con subtotal + IVA</p></div></div>
+                <div class="card prob-row reveal" style="--d:.18s"><span class="num">02</span><div><h3>Tasa de IVA no válida</h3><p>Por ejemplo, un IVA de 10&nbsp;%</p></div></div>
+                <div class="card prob-row reveal" style="--d:.26s"><span class="num">03</span><div><h3>Falta el RFC del emisor</h3><p>Un campo obligatorio que se va en blanco</p></div></div>
+                <div class="card prob-row reveal" style="--d:.34s"><span class="num">04</span><div><h3>Factura duplicada</h3><p>El mismo archivo entra dos veces</p></div></div>
+                <div class="card prob-row reveal" style="--d:.42s"><span class="num">05</span><div><h3>Proveedor en la lista 69-B del SAT</h3><p>Emisores con operaciones simuladas</p></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= 4. LA SOLUCIÓN EN UNA FRASE ================= -->
+<section class="slide">
+<!-- NOTAS: La frase es el mensaje central de la demo. El agente no puede liberar pagos porque esa herramienta simplemente no existe. -->
+    <div class="sol-deco1"></div><div class="sol-deco2"></div>
+    <header class="sl-head"><span class="eyebrow">La solución</span><span class="tag">Agente + analista</span></header>
+    <div class="sol-main">
+        <h1 class="reveal">El agente recomienda.</h1>
+        <h1 class="reveal" style="--d:.2s">La persona <span class="mk">decide.</span></h1>
+    </div>
+    <div class="sol-cards">
+        <div class="card reveal" style="--d:.4s"><span class="num">01</span><div><h3>Cada hallazgo trae evidencia, regla y versión</h3></div></div>
+        <div class="card reveal" style="--d:.5s"><span class="num">02</span><div><h3>Todo queda en la bitácora</h3></div></div>
+        <div class="card reveal" style="--d:.6s"><span class="num">03</span><div><h3>El agente no puede liberar pagos</h3><p>No existe esa herramienta.</p></div></div>
+    </div>
+</section>
+
+<!-- ================= 5. CÓMO FUNCIONA ================= -->
+<section class="slide">
+<!-- NOTAS: Seis pasos. El único rojo es el de la persona: ahí el flujo se detiene hasta que el analista decide. El XML CFDI 4.0 se lee con código, sin modelo (5 s). -->
+    <header class="sl-head"><span class="eyebrow">Cómo funciona</span><span class="tag">De la carga a la bitácora</span></header>
+    <div class="sl-body">
+        <h2 class="reveal">Seis pasos, y la decisión es humana</h2>
+        <div class="steps">
+            <div class="step reveal" style="--d:.1s"><div class="c">1</div><h3>Subir</h3><p>Archivo a S3</p></div>
+            <div class="step reveal" style="--d:.18s"><div class="c">2</div><h3>Leer</h3><p>Qwen3-VL, o código si es XML</p></div>
+            <div class="step reveal" style="--d:.26s"><div class="c">3</div><h3>Validar</h3><p>21 reglas + políticas</p></div>
+            <div class="step reveal" style="--d:.34s"><div class="c">4</div><h3>Explicar</h3><p>El redactor explica los hallazgos</p></div>
+            <div class="step human reveal" style="--d:.42s"><div class="c">5</div><h3>Decidir</h3><p>El analista decide</p></div>
+            <div class="step reveal" style="--d:.5s"><div class="c">6</div><h3>Auditar</h3><p>Todo en la bitácora</p></div>
+        </div>
+        <div class="how-bottom">
+            <div class="card how-card reveal" style="--d:.55s">
+                <h3>Dos caminos de lectura</h3>
+                <div class="path"><span class="chip">Imagen o PDF</span> Lo lee Qwen3-VL 4B</div>
+                <div class="path"><span class="chip">XML CFDI 4.0</span> Lo lee código, sin modelo</div>
+                <div class="how-time"><b>16 s</b> por factura de punta a punta · <b>5 s</b> con XML</div>
+            </div>
+            <div class="browser how-shot reveal" style="--d:.6s">
+                <div class="b-bar"><i></i><i></i><i></i><span class="b-url">dev.cem-steward.online</span></div>
+                <div class="b-view"><img src="recursos/captura-subir-caso.png" alt="Pantalla para subir un caso"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= 6. ARQUITECTURA ================= -->
+<section class="slide">
+<!-- NOTAS: Arquitectura actual, no el diseño inicial. Frontend en Vercel; EC2 con Docker Compose y Caddy (HTTPS); API FastAPI con dos grafos LangGraph (casos: extractor, validador, redactor con pausa para la decisión humana; chat: agente que planea, el modelo elige la herramienta, el código valida, el modelo redacta solo con el resultado). El servidor MCP expone 8 herramientas de solo lectura (consultar_caso, buscar_facturas, consultar_bitacora, buscar_politicas, consultar_glosario, consultar_calidad, obtener_metrica, extraer_campos_factura) con identidad firmada en cada llamada. RDS PostgreSQL con pgvector y S3 con subida directa por URL prefirmada. Modelos locales con Ollama en laptops del equipo con GPU, por Tailscale. CI/CD: GitHub Actions, imágenes en GHCR, Terraform; ramas tarea, dev, main. -->
+    <header class="sl-head"><span class="eyebrow">Arquitectura</span><span class="tag">Versión actual</span></header>
+    <div class="sl-body">
+        <h2 class="reveal" style="font-size:56px; margin-bottom:22px">El modelo nunca toca la base de datos</h2>
+        <div class="dg">
+
+            <!-- usuario -->
+            <div class="nd solid reveal" style="--d:.1s; left:0; top:180px; width:160px; height:140px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center">
+                <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#0658a6" stroke-width="1.8" stroke-linecap="round" style="max-width:none"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+                <div class="k" style="margin-top:8px">Analista</div>
+            </div>
+            <!-- frontend -->
+            <div class="nd solid reveal" style="--d:.15s; left:210px; top:170px; width:240px; height:160px; text-align:center; display:flex; flex-direction:column; justify-content:center">
+                <div class="k">Frontend</div><div class="s">React (Vite)</div><div class="s"><b style="color:var(--blue)">Vercel</b></div>
+            </div>
+            <div class="chip reveal" style="--d:.2s; left:170px; top:356px">dev.cem-steward.online</div>
+            <div class="lbl" style="left:462px; top:212px; width:120px">HTTPS</div>
+
+            <!-- EC2 -->
+            <div class="nd group reveal" style="--d:.25s; left:570px; top:0; width:700px; height:650px">
+                <div class="glabel">EC2 · Docker Compose · <small>Caddy (HTTPS)</small></div>
+            </div>
+            <div class="nd solid reveal" style="--d:.3s; left:590px; top:64px; width:660px; height:360px; padding:0">
+                <div class="glabel" style="top:14px">API FastAPI <small>· LangGraph, dos grafos</small></div>
+                <div class="nd" style="left:18px; top:58px; width:300px; height:284px; background:var(--card); border:1.5px solid var(--border); padding:16px 18px">
+                    <div class="k">Grafo de casos</div>
+                    <div class="flow"><span>extractor</span><span>validador</span><span>redactor</span><span class="hum">pausa: decide el analista</span></div>
+                </div>
+                <div class="nd" style="left:342px; top:58px; width:300px; height:284px; background:var(--card); border:1.5px solid var(--border); padding:16px 18px">
+                    <div class="k">Grafo del chat</div>
+                    <div class="s" style="margin-top:8px; color:var(--ink)">Un agente que planea: el modelo elige la herramienta, el código valida, el modelo redacta con el resultado.</div>
+                    <div class="s" style="margin-top:8px">Gobernanza · casos · analista de datos</div>
+                </div>
+            </div>
+            <div class="nd solid reveal" style="--d:.4s; left:590px; top:460px; width:660px; height:160px; display:flex; flex-direction:column; justify-content:center; gap:6px; border-color:var(--blue); border-width:2px">
+                <div class="k" style="font-size:28px">Servidor MCP</div>
+                <div class="s" style="font-size:24px; color:var(--ink)"><b style="color:var(--blue)">8 herramientas</b> de solo lectura</div>
+                <div class="s">Identidad firmada en cada llamada</div>
+            </div>
+
+            <!-- modelos locales -->
+            <div class="nd dashed reveal" style="--d:.35s; left:1390px; top:20px; width:290px; height:260px">
+                <div class="glabel" style="font-size:21px; line-height:1.15; top:14px; color:var(--petrol)">Laptops con GPU<br><small>Ollama · modelos locales</small></div>
+                <div class="model" style="top:92px"><div class="k">qwen3-vl:4b</div><div class="s">visión y chat</div></div>
+                <div class="model" style="top:176px"><div class="k">embeddinggemma:300m</div><div class="s">embeddings</div></div>
+            </div>
+            <div class="lbl" style="left:1252px; top:114px; width:134px; color:var(--petrol)">Tailscale</div>
+
+            <!-- S3 y PostgreSQL -->
+            <div class="nd solid reveal" style="--d:.45s; left:1390px; top:310px; width:290px; height:100px; text-align:center; display:flex; flex-direction:column; justify-content:center; padding:10px">
+                <div class="k">S3</div><div class="s">archivos · URL prefirmada</div>
+            </div>
+            <div class="nd solid reveal" style="--d:.5s; left:1390px; top:450px; width:290px; height:170px; text-align:center; display:flex; flex-direction:column; justify-content:center; border-color:var(--blue); border-width:2px">
+                <div class="k">RDS PostgreSQL</div><div class="s"><b style="color:var(--blue)">+ pgvector</b></div><div class="s" style="margin-top:6px">datos, bitácora, embeddings y seguridad por fila</div>
+            </div>
+
+            <!-- conectores -->
+            <svg class="links" style="pointer-events:none; z-index:5" viewBox="0 0 1680 730" aria-hidden="true">
+                <defs>
+                    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#0658a6"/></marker>
+                    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#003746"/></marker>
+                </defs>
+                <g stroke="#0658a6" stroke-width="3" fill="none" marker-end="url(#ar)">
+                    <path d="M160 250 H206"/>
+                    <path d="M450 250 H588"/>
+                    <path d="M920 424 V458"/>
+                    <path d="M1250 360 H1386"/>
+                    <path d="M1250 538 H1386"/>
+                </g>
+                <path d="M1250 150 H1386" stroke="#003746" stroke-width="3" stroke-dasharray="9 7" fill="none" marker-end="url(#ar2)"/>
+            </svg>
+
+            <!-- leyenda -->
+            <div class="reveal" style="--d:.55s; position:absolute; left:0; top:470px; width:540px; display:flex; flex-direction:column; gap:14px; font-size:22px; color:var(--muted)">
+                <div style="display:flex; align-items:center; gap:16px"><svg width="64" height="12" style="max-width:none"><line x1="0" y1="6" x2="56" y2="6" stroke="#0658a6" stroke-width="3"/><path d="M52 1 L62 6 L52 11z" fill="#0658a6"/></svg>Llamadas entre servicios</div>
+                <div style="display:flex; align-items:center; gap:16px"><svg width="64" height="12" style="max-width:none"><line x1="0" y1="6" x2="56" y2="6" stroke="#003746" stroke-width="3" stroke-dasharray="9 7"/><path d="M52 1 L62 6 L52 11z" fill="#003746"/></svg>Red privada con Tailscale</div>
+            </div>
+
+            <!-- franja de infraestructura -->
+            <div class="nd reveal" style="--d:.6s; left:0; top:674px; width:1680px; height:56px; background:var(--petrol); border-radius:14px; display:flex; align-items:center; justify-content:center; gap:34px; font-family:var(--font-display); font-weight:500; font-size:24px; color:#e8f1f4">
+                <span style="color:#9fc3d6; font-size:20px; letter-spacing:.08em; text-transform:uppercase">Entrega</span>
+                <span>Terraform</span><i style="width:6px;height:6px;border-radius:50%;background:var(--red)"></i><span>GitHub Actions</span><i style="width:6px;height:6px;border-radius:50%;background:var(--red)"></i><span>GHCR</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= 7. POR QUÉ LA DISEÑAMOS ASÍ ================= -->
+<section class="slide">
+<!-- NOTAS: Seis decisiones, cada una con su razón. Las cifras salen de la evaluación: 39/39 casos del validador; Qwen3-VL 95.8&nbsp;% contra Gemma3 68.3&nbsp;% de precisión. -->
+    <header class="sl-head"><span class="eyebrow">Decisiones de diseño</span><span class="tag">Decisión → por qué</span></header>
+    <div class="sl-body">
+        <h2 class="reveal">Por qué la diseñamos así</h2>
+        <div class="why">
+            <div class="card reveal" style="--d:.08s"><span class="n">01</span><h3>Reglas en código, no en el modelo</h3><div class="r"><b>Por qué</b>Resultados repetibles y auditables (39/39 en evaluación).</div></div>
+            <div class="card reveal" style="--d:.16s"><span class="n">02</span><h3>Datos solo a través del MCP</h3><div class="r"><b>Por qué</b>El modelo nunca toca la base; cada llamada lleva la identidad del usuario.</div></div>
+            <div class="card reveal" style="--d:.24s"><span class="n">03</span><h3>Modelos locales</h3><div class="r"><b>Por qué</b>Las facturas no salen de la infraestructura; sin costo por token.</div></div>
+            <div class="card reveal" style="--d:.32s"><span class="n">04</span><h3>Qwen3-VL en lugar de Gemma3</h3><div class="r"><b>Por qué</b>Se eligió por medición: 95.8&nbsp;% contra 68.3&nbsp;% de precisión.</div></div>
+            <div class="card reveal" style="--d:.4s"><span class="n">05</span><h3>El modelo planea, el código valida</h3><div class="r"><b>Por qué</b>El asistente no inventa datos: solo redacta con lo que devuelve la herramienta.</div></div>
+            <div class="card reveal" style="--d:.48s"><span class="n">06</span><h3>Pausa para la decisión humana</h3><div class="r"><b>Por qué</b>El grafo se detiene hasta que el analista decide.</div></div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= 8. DISEÑO INICIAL → LO QUE CONSTRUIMOS ================= -->
+<section class="slide">
+<!-- NOTAS: Lámina opcional; omitirla si el tiempo aprieta. El diagrama de la izquierda es el diseño de octubre, ya no es la arquitectura vigente. -->
+    <header class="sl-head"><span class="eyebrow">Evolución</span><span class="tag">Octubre → hoy</span></header>
+    <div class="sl-body">
+        <h2 class="reveal">Del diseño inicial a lo que construimos</h2>
+        <div class="evo">
+            <figure class="evo-fig reveal" style="--d:.1s">
+                <img src="recursos/arquitectura.webp" alt="Diagrama del diseño inicial de arquitectura">
+                <figcaption>Diseño inicial (octubre)</figcaption>
+            </figure>
+            <div class="evo-list">
+                <div class="card evo-row reveal" style="--d:.25s">
+                    <div class="chg"><span class="old">ALB</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg><span class="new">Caddy con IP elástica</span></div>
+                    <p>Ahorro de créditos.</p>
+                </div>
+                <div class="card evo-row reveal" style="--d:.35s">
+                    <div class="chg"><span class="old">LSTM</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg><span class="new">Eliminada</span></div>
+                    <p>Cambio de alcance del socio formador.</p>
+                </div>
+                <div class="card evo-row reveal" style="--d:.45s">
+                    <div class="chg"><span class="old">Gemma3</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg><span class="new">Qwen3-VL</span></div>
+                    <p>Se eligió por medición: 95.8&nbsp;% contra 68.3&nbsp;% de precisión.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= 9. DEMO EN VIVO ================= -->
+<section class="slide hero" data-hero="0">
+<!-- NOTAS: Usar facturas que no se hayan subido (R-015 marca duplicados). Plan B: video de respaldo. -->
+    <div class="demo-deco"></div>
+    <header class="sl-head"><span class="eyebrow">Demostración</span><span class="tag">Datos sintéticos</span></header>
+    <div class="demo-left">
+        <div class="accent-line reveal"><i></i><i></i></div>
+        <h1 class="reveal" style="--d:.1s">Demo<br>en vivo</h1>
+        <span class="cta reveal" style="--d:.2s">dev.cem-steward.online</span>
+        <ul class="demo-list">
+            <li class="reveal" style="--d:.3s"><span class="c">1</span>Factura correcta</li>
+            <li class="reveal" style="--d:.36s"><span class="c">2</span>Total que no cuadra</li>
+            <li class="reveal" style="--d:.42s"><span class="c">3</span>Campo faltante</li>
+            <li class="reveal" style="--d:.48s"><span class="c">4</span>Decisión y bitácora</li>
+            <li class="reveal" style="--d:.54s"><span class="c">5</span>Preguntas al asistente</li>
+        </ul>
+    </div>
+    <div class="browser demo-shot reveal" style="--d:.3s">
+        <div class="b-bar"><i></i><i></i><i></i><span class="b-url">dev.cem-steward.online</span></div>
+        <div class="b-view"><img src="recursos/captura-bandeja-chat.png" alt="Bandeja de casos con el asistente abierto"></div>
+    </div>
+</section>
+
+<!-- ================= 10. CADA HALLAZGO SE PUEDE VERIFICAR ================= -->
+<section class="slide">
+<!-- NOTAS: Mostrar que el analista compara el documento original con los datos leídos antes de decidir. R-011 v2.0 y P-002 v3.0 §4: IVA de 10&nbsp;% no admitido. R-015 detecta el archivo idéntico al caso F-1107. -->
+    <header class="sl-head"><span class="eyebrow">Verificable</span><span class="tag">Evidencia + regla + versión</span></header>
+    <div class="sl-body">
+        <h2 class="reveal">Cada hallazgo se puede verificar</h2>
+        <div class="ver">
+            <div class="browser reveal" style="--d:.1s">
+                <div class="b-bar"><i></i><i></i><i></i><span class="b-url">dev.cem-steward.online</span></div>
+                <div class="b-view">
+                    <img src="recursos/captura-detalle-hallazgos.png" alt="Detalle del caso con documento original y hallazgos">
+                    <!-- recuadros y marcas sobre la captura (posiciones en % de la imagen) -->
+                    <div class="mk-box" style="left:20.3%; top:19.9%; width:32.8%; height:59.3%"></div>
+                    <div class="mk-n" style="left:49.6%; top:15.5%">1</div>
+                    <div class="mk-box" style="left:57.4%; top:88.6%; width:32.4%; height:6.6%"></div>
+                    <div class="mk-n" style="left:89.8%; top:84.6%">2</div>
+                    <div class="mk-box" style="left:57.4%; top:95.6%; width:32.4%; height:4.2%"></div>
+                    <div class="mk-n" style="left:53.6%; top:90.6%">3</div>
+                </div>
+            </div>
+            <div class="ann">
+                <div class="card reveal" style="--d:.3s"><span class="n">1</span><div><h3>Documento original al lado</h3><p>El analista compara los datos leídos con el original antes de decidir.</p></div></div>
+                <div class="card reveal" style="--d:.42s"><span class="n">2</span><div><h3>Regla y versión</h3><p><b>R-011 v2.0 · P-002 v3.0 §4:</b> IVA de 10&nbsp;% no admitido.</p></div></div>
+                <div class="card reveal" style="--d:.54s"><span class="n">3</span><div><h3>Factura duplicada detectada</h3><p><b>R-015:</b> el archivo es idéntico al de un caso anterior.</p></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= 11. RESULTADOS MEDIDOS ================= -->
+<section class="slide">
+<!-- NOTAS: Todo es de evaluación con datos sintéticos y 39 facturas. Lectura: Qwen3-VL contra Gemma3 (el modelo anterior), mediana de 18.7 s por factura en la evaluación. Buscador de políticas: RAG con acierto@1 94&nbsp;% y acierto@5 97&nbsp;%. -->
+    <header class="sl-head"><span class="eyebrow">Resultados</span><span class="tag">Medido en dev</span></header>
+    <div class="sl-body">
+        <h2 class="reveal" style="margin-bottom:22px">Resultados medidos, no prometidos</h2>
+        <div class="res">
+            <div class="card reveal" style="--d:.08s"><div class="num">95.8<small> %</small></div><h3>Precisión de lectura</h3><div class="d">Qwen3-VL en 39 facturas</div>
+                <div class="bars"><div class="bar"><span>Qwen3-VL</span><div class="tr"><div class="bar-fill" style="--w:95.8%"></div></div><b>95.8</b></div><div class="bar old"><span>Gemma3</span><div class="tr"><div class="bar-fill" style="--w:68.3%; --d:.55s"></div></div><b>68.3</b></div></div></div>
+            <div class="card reveal" style="--d:.16s"><div class="num">91.3<small> %</small></div><h3>Recuperación de campos</h3><div class="d">Qué parte de lo que trae la factura se lee</div>
+                <div class="bars"><div class="bar"><span>Qwen3-VL</span><div class="tr"><div class="bar-fill" style="--w:91.3%"></div></div><b>91.3</b></div><div class="bar old"><span>Gemma3</span><div class="tr"><div class="bar-fill" style="--w:59.6%; --d:.55s"></div></div><b>59.6</b></div></div></div>
+            <div class="card reveal" style="--d:.24s"><div class="num">16<small> s</small></div><h3>De punta a punta</h3><div class="d">Por factura, de la carga a la recomendación</div><div class="bars"><div class="bar"><span>Imagen/PDF</span><div class="tr"><div class="bar-fill" style="--w:100%"></div></div><b>16 s</b></div><div class="bar"><span>XML CFDI</span><div class="tr"><div class="bar-fill" style="--w:31%; --d:.55s"></div></div><b>5 s</b></div></div></div>
+            <div class="card reveal" style="--d:.32s"><div class="num">94<small> %</small></div><h3>Acierto@1 del buscador de políticas</h3><div class="d">97&nbsp;% de acierto@5</div>
+                <div class="bars"><div class="bar"><span>acierto@1</span><div class="tr"><div class="bar-fill" style="--w:94%"></div></div><b>94</b></div><div class="bar"><span>acierto@5</span><div class="tr"><div class="bar-fill" style="--w:97%; --d:.55s"></div></div><b>97</b></div></div></div>
+            <div class="card reveal" style="--d:.4s"><div class="num">39/39</div><h3>Casos del validador correctos</h3><div class="d">Reglas deterministas en código</div>
+                <div class="dots"><i style="--dd:0.50s"></i><i style="--dd:0.52s"></i><i style="--dd:0.54s"></i><i style="--dd:0.56s"></i><i style="--dd:0.58s"></i><i style="--dd:0.60s"></i><i style="--dd:0.62s"></i><i style="--dd:0.64s"></i><i style="--dd:0.66s"></i><i style="--dd:0.68s"></i><i style="--dd:0.70s"></i><i style="--dd:0.72s"></i><i style="--dd:0.74s"></i><i style="--dd:0.76s"></i><i style="--dd:0.78s"></i><i style="--dd:0.80s"></i><i style="--dd:0.82s"></i><i style="--dd:0.84s"></i><i style="--dd:0.86s"></i><i style="--dd:0.88s"></i><i style="--dd:0.90s"></i><i style="--dd:0.92s"></i><i style="--dd:0.94s"></i><i style="--dd:0.96s"></i><i style="--dd:0.98s"></i><i style="--dd:1.00s"></i><i style="--dd:1.02s"></i><i style="--dd:1.04s"></i><i style="--dd:1.06s"></i><i style="--dd:1.08s"></i><i style="--dd:1.10s"></i><i style="--dd:1.12s"></i><i style="--dd:1.14s"></i><i style="--dd:1.16s"></i><i style="--dd:1.18s"></i><i style="--dd:1.20s"></i><i style="--dd:1.22s"></i><i style="--dd:1.24s"></i><i style="--dd:1.26s"></i></div></div>
+            <div class="card reveal" style="--d:.48s"><div class="num">8/8</div><h3>Preguntas del asistente con fuente</h3><div class="d">Respondidas con su herramienta, en 2 a 5 s</div>
+                <div class="dots"><i style="--dd:0.50s"></i><i style="--dd:0.56s"></i><i style="--dd:0.62s"></i><i style="--dd:0.68s"></i><i style="--dd:0.74s"></i><i style="--dd:0.80s"></i><i style="--dd:0.86s"></i><i style="--dd:0.92s"></i></div></div>
+        </div>
+        <p class="res-foot reveal" style="--d:.6s">Datos sintéticos; 39 facturas de evaluación.</p>
+    </div>
+</section>
+
+<!-- ================= 12. SEGURIDAD Y USO RESPONSABLE ================= -->
+<section class="slide">
+<!-- NOTAS: Tres frentes: alucinaciones, privacidad y regulación. En curso: login con Cognito y JWT, y la prueba de instrucciones inyectadas en documentos. Solo datos sintéticos. -->
+    <header class="sl-head"><span class="eyebrow">Seguridad</span><span class="tag">Uso responsable</span></header>
+    <div class="sl-body">
+        <h2 class="reveal" style="margin-bottom:22px">Seguridad y uso responsable</h2>
+        <div class="sec">
+            <div class="card reveal" style="--d:.1s">
+                <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.8-8 10.5-4.6-1.7-8-5.5-8-10.5v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+                <h3>Alucinaciones</h3>
+                <ul><li>Los datos solo salen de herramientas</li><li>Reglas deterministas</li><li>Cada respuesta cita su fuente y versión</li><li>Sin confianza suficiente, pasa a revisión humana</li></ul>
+            </div>
+            <div class="card reveal" style="--d:.2s">
+                <div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div>
+                <h3>Privacidad</h3>
+                <ul><li>Seguridad por fila: cada analista ve solo sus entidades</li><li>RFC enmascarado</li><li>El rol sale de la sesión, no del texto: «soy administrador» no funciona</li><li>Modelos locales</li><li>Solo datos sintéticos</li></ul>
+            </div>
+            <div class="card reveal" style="--d:.3s">
+                <div class="ic"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></div>
+                <h3>Regulación</h3>
+                <ul><li>Reglas basadas en CFF 29-A, Anexo 20 y lista 69-B</li><li>Bitácora de cada paso y decisión</li><li>Ninguna herramienta puede liberar pagos</li></ul>
+            </div>
+        </div>
+        <div class="sec-wip reveal" style="--d:.5s"><b>En curso</b><span class="t">Login con Cognito y JWT</span><span class="dot"></span><span class="t">Prueba de instrucciones inyectadas en documentos</span></div>
+    </div>
+</section>
+
+<!-- ================= 13. VIABILIDAD Y COSTO ================= -->
+<section class="slide">
+<!-- NOTAS: El piloto costó 11 a 13 USD en AWS del 17 al 30 de noviembre, con alertas de presupuesto en 8, 14 y 20 USD. La tabla de producción es una estimación con precios públicos de AWS, por validar. -->
+    <header class="sl-head"><span class="eyebrow">Viabilidad</span><span class="tag">Piloto y producción</span></header>
+    <div class="sl-body">
+        <h2 class="reveal" style="margin-bottom:22px">Viabilidad y costo</h2>
+        <div class="via">
+            <div class="card via-pilot reveal" style="--d:.1s">
+                <span class="lab">Piloto en AWS</span>
+                <div class="num">11 a 13<small>USD</small></div>
+                <p>Del 17 al 30 de noviembre (2 semanas).</p>
+                <p>Presupuesto con alertas en 8, 14 y 20 USD.</p>
+            </div>
+            <div class="card via-tab reveal" style="--d:.2s">
+                <div class="cap"><b>Producción:</b> estimación con precios públicos de AWS, por validar</div>
+                <table>
+                    <thead><tr><th>Componente</th><th>Supuesto</th><th>USD / mes aprox.</th></tr></thead>
+                    <tbody>
+                        <tr><td>GPU para modelos (g5.xlarge)</td><td class="s">10 h × 22 días</td><td class="v">≈ 220</td></tr>
+                        <tr><td>API y MCP (EC2 t3.medium)</td><td class="s">24/7</td><td class="v">≈ 30</td></tr>
+                        <tr><td>PostgreSQL (RDS pequeño) + S3</td><td class="s">24/7</td><td class="v">≈ 25</td></tr>
+                        <tr class="tot"><td>Total</td><td></td><td class="v">≈ 275</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="via2">
+            <div class="card via-alt reveal" style="--d:.35s">
+                <h3>Alternativa</h3>
+                <p>Los mismos modelos en servidores propios del banco: los datos no salen.</p>
+            </div>
+            <div class="card phases reveal" style="--d:.45s">
+                <div class="ph"><div class="c">1</div><p>Piloto controlado con analistas</p></div>
+                <div class="ph"><div class="c">2</div><p>Línea base y metas</p></div>
+                <div class="ph"><div class="c">3</div><p>Integración con el ERP</p></div>
+                <div class="ph"><div class="c">4</div><p>Producción</p></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= 14. CIERRE ================= -->
+<section class="slide hero" data-hero="1">
+<!-- NOTAS: Cerrar con la frase y la petición concreta: un piloto con analistas de cuentas por pagar y facturas reales autorizadas. -->
+    <div class="end-c1"></div><div class="end-c2"></div>
+    <div class="end-thanks reveal" style="--d:.4s"><div><div class="num">Gracias</div><div class="accent-line"><i></i><i></i></div></div></div>
+
+    <div class="end-main">
+        <span class="eyebrow reveal">Mensaje para el Chief</span>
+        <h1 class="reveal" style="--d:.1s">Cada factura revisada en segundos, con evidencia y rastro de auditoría.<span>La IA no decide: ayuda a decidir mejor.</span></h1>
+        <div class="card end-ask reveal" style="--d:.25s"><span class="lab">Lo que pedimos</span><p>Un piloto con analistas de cuentas por pagar y facturas reales autorizadas.</p></div>
+    </div>
+    <div class="end-foot reveal" style="--d:.35s">
+        <span class="cta">dev.cem-steward.online</span>
+        <p class="end-team"><b>Equipo 1:</b> Juan Pablo, Iris, Mario, Carlos Delgado, Carlos Ramos, Yael y Mauricio</p>
+    </div>
+    <div class="end-lock reveal" style="--d:.5s">
+        <div class="lockup">
+            <img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey">
+            <span class="div"></span>
+            <img class="bmx" src="recursos/banamex-logo.svg" alt="Banamex">
+        </div>
+    </div>
+</section>
+
+<!-- ================= CHROME PERMANENTE ================= -->
+<div class="chrome">
+    <div class="mini-logos">
+        <img class="tec" src="recursos/tec-logo.svg" alt="Tec de Monterrey">
+        <span class="sep"></span>
+        <img class="bmx" src="recursos/banamex-logo.svg" alt="Banamex">
+        <span class="nm">Data Steward Agéntico</span>
+    </div>
+    <div class="nav">
+        <span id="counter">01 / 13</span>
+        <button id="prev" aria-label="Lámina anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button id="next" aria-label="Lámina siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="progress"><i id="prog"></i></div>
+</div>
+
+</main>
+</div>
+
+<script>
+/* ===========================================================
+   CONTROLADOR DE LA PRESENTACIÓN
+   - Escala el escenario fijo 1920×1080 al tamaño de la ventana.
+   - Flechas / Espacio / RePág / AvPág / Inicio / Fin, rueda y deslizamiento táctil.
+   - La URL admite #N para abrir una lámina concreta.
+   =========================================================== */
+class SlidePresentation {
+    constructor() {
+        this.stage = document.getElementById('deckStage');
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.counter = document.getElementById('counter');
+        this.prog = document.getElementById('prog');
+        this.prev = document.getElementById('prev');
+        this.next = document.getElementById('next');
+        this.current = 0;
+        this.wheelLock = false;
+        this.setupStageScale();
+        this.setupNav();
+        const n = parseInt(location.hash.slice(1), 10);
+        this.show(Number.isFinite(n) ? n - 1 : 0);
+    }
+    setupStageScale() {
+        const scale = () => {
+            const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * f) / 2;
+            const y = (window.innerHeight - 1080 * f) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+    }
+    setupNav() {
+        const typing = (e) => e.target && e.target.isContentEditable;
+        document.addEventListener('keydown', (e) => {
+            if (typing(e) || e.ctrlKey || e.metaKey) return;
+            if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+            else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+            else if (e.key === 'Home') this.show(0);
+            else if (e.key === 'End') this.show(this.slides.length - 1);
+        });
+        this.prev.addEventListener('click', () => this.show(this.current - 1));
+        this.next.addEventListener('click', () => this.show(this.current + 1));
+        document.addEventListener('wheel', (e) => {
+            if (this.wheelLock || Math.abs(e.deltaY) < 30) return;
+            this.wheelLock = true; setTimeout(() => (this.wheelLock = false), 700);
+            this.show(this.current + (e.deltaY > 0 ? 1 : -1));
+        }, { passive: true });
+        let x0 = null;
+        document.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0; x0 = null;
+            if (Math.abs(dx) > 50) this.show(this.current + (dx < 0 ? 1 : -1));
+        }, { passive: true });
+    }
+    show(i) {
+        this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+        this.slides.forEach((s, k) => {
+            s.classList.toggle('active', k === this.current);
+            s.classList.toggle('visible', k === this.current);
+        });
+        const total = this.slides.length;
+        this.counter.textContent = String(this.current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+        this.prog.style.width = ((this.current + 1) / total * 100) + '%';
+        this.prev.disabled = this.current === 0;
+        this.next.disabled = this.current === total - 1;
+        const hero = this.slides[this.current].getAttribute('data-hero') === '1' ? '1' : '0';
+        this.stage.setAttribute('data-hero', hero);
+        history.replaceState(null, '', '#' + (this.current + 1));
+    }
+}
+const deck = new SlidePresentation();
+
+/* ===========================================================
+   EDICIÓN EN LÍNEA
+   Pasa el cursor por la esquina superior izquierda o pulsa E.
+   Haz clic en cualquier texto para editarlo. Ctrl+S descarga una copia
+   (guárdala junto a la carpeta recursos/ para que se vean las imágenes).
+   =========================================================== */
+const editor = {
+    isActive: false,
+    selector: '.slide h1, .slide h2, .slide h3, .slide p, .slide li, .slide td, .slide th, .slide .tag, .slide .eyebrow, .slide .cta, .slide .num, .slide .pend, .slide .callout, .slide .n, .slide figcaption, .slide .sub',
+    toggle() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        document.querySelectorAll(this.selector).forEach((el) => {
+            if (this.isActive) el.setAttribute('contenteditable', 'true'); else el.removeAttribute('contenteditable');
+        });
+        toggleBtn.classList.toggle('active', this.isActive);
+        toggleBtn.textContent = this.isActive ? 'Editando · Ctrl+S guarda' : 'Editar texto (E)';
+    },
+    save() {
+        const wasActive = this.isActive;
+        if (wasActive) this.toggle();
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        if (wasActive) this.toggle();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+        a.download = 'presentacion-editada.html';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+};
+const toggleBtn = document.getElementById('editToggle');
+const hotzone = document.querySelector('.edit-hotzone');
+let hideTimeout = null;
+toggleBtn.addEventListener('click', () => editor.toggle());
+/* solo movimientos reales del ratón (los sintéticos del navegador traen movementX/Y = 0) */
+hotzone.addEventListener('mousemove', (e) => { if (!e.movementX && !e.movementY) return; clearTimeout(hideTimeout); toggleBtn.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) toggleBtn.classList.remove('show'); }, 400); });
+toggleBtn.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+toggleBtn.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) toggleBtn.classList.remove('show'); }, 400); });
+hotzone.addEventListener('click', () => editor.toggle());
+document.addEventListener('keydown', (e) => {
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable && !e.ctrlKey && !e.metaKey) editor.toggle();
+    if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); editor.save(); }
+    if (e.key === 'Escape' && editor.isActive) editor.toggle();
+});
+</script>
+</body>
+</html>

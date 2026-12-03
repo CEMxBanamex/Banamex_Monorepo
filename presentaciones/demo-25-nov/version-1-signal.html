@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Steward Agéntico</title>
+
+<!-- Fuentes: Source Serif 4 (voz), DM Sans (sustancia), IBM Plex Mono (metadatos) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500;1,8..60,600&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   TOKENS DEL TEMA
+   Sistema editorial "dos superficies":
+   oscura = azul petróleo Banamex, clara = papel crema.
+   Un solo acento: rojo Banamex (tono claro sobre oscuro,
+   tono tinta sobre crema para mantener contraste).
+   El azul del Tec se reserva para la co-marca.
+   =========================================== */
+:root {
+    --petroleo: #003746;
+    --petroleo-alt: #06404f;
+    --petroleo-hondo: #002a36;
+    --crema: #F0ECE3;
+    --crema-alt: #E6E0D4;
+
+    --texto-calido: #EAE5DB;
+    --texto-tenue-osc: #A3B7BD;
+    --texto-pista-osc: #75939B;
+    --tinta: #102229;
+    --texto-tenue-cla: #4C585D;
+    --texto-pista-cla: #7F878B;
+
+    --rojo: #ff1b44;          /* rojo de marca */
+    --rojo-osc: #ff5c78;      /* acento sobre petróleo */
+    --rojo-cla: #d1002e;      /* acento sobre crema */
+    --tec: #0658a6;
+
+    --borde-osc: #1f5868;
+    --borde-cla: #CAC4B4;
+
+    --f-serif: 'Source Serif 4', Georgia, serif;
+    --f-sans: 'DM Sans', sans-serif;
+    --f-mono: 'IBM Plex Mono', monospace;
+
+    --pad-x: 144px;
+    --pad-y: 60px;
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --stage-bg: #001f28;
+    --slide-bg: var(--petroleo);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   viewport-base.css (COMPLETO, OBLIGATORIO)
+   =========================================== */
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* ===========================================
+   SUPERFICIES
+   .oscura = petróleo con retícula de 80px casi invisible
+   .clara  = papel crema, sin retícula
+   =========================================== */
+.slide { font-family: var(--f-sans); transition: opacity .45s ease, visibility .45s; }
+.slide.oscura { background: var(--petroleo); color: var(--texto-calido); --acento: var(--rojo-osc); --borde: var(--borde-osc); --tenue: var(--texto-tenue-osc); --pista: var(--texto-pista-osc); }
+.slide.clara  { background: var(--crema); color: var(--tinta); --acento: var(--rojo-cla); --borde: var(--borde-cla); --tenue: var(--texto-tenue-cla); --pista: var(--texto-pista-cla); }
+.slide.oscura::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 80px 80px;
+}
+
+/* ===========================================
+   ARMAZÓN DE LÁMINA ESTÁNDAR
+   barra superior (mono) · cuerpo · pie (mono + logos)
+   =========================================== */
+.marco {
+    position: absolute; inset: 0;
+    padding: var(--pad-y) var(--pad-x);
+    display: grid; grid-template-rows: auto 1fr auto;
+}
+.barra, .pie {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--f-mono); font-size: 15px; font-weight: 500;
+    letter-spacing: .18em; text-transform: uppercase; color: var(--pista);
+}
+.barra { padding-bottom: 18px; border-bottom: 1px solid var(--borde); }
+.pie   { padding-top: 18px; border-top: 1px solid var(--borde); }
+.barra .seccion b { color: var(--acento); font-weight: 500; }
+.cuerpo { padding-top: 48px; padding-bottom: 36px; min-height: 0; position: relative; }
+
+/* Co-marca pequeña en el pie */
+.comarca { display: flex; align-items: center; gap: 18px; }
+.comarca img { display: block; }
+.comarca .bmx { height: 22px; }
+.comarca .tec { height: 30px; }
+.comarca .sep { width: 1px; height: 26px; background: var(--borde); }
+.slide.oscura .comarca img.blanco { filter: brightness(0) invert(1); opacity: .85; }
+
+/* ===========================================
+   TIPOGRAFÍA
+   serif = voz · sans = sustancia · mono = metadatos
+   <em> en titulares: serif itálica en el acento rojo
+   =========================================== */
+.kicker {
+    font-family: var(--f-mono); font-size: 17px; font-weight: 500;
+    letter-spacing: .2em; text-transform: uppercase; color: var(--acento);
+}
+.regla { width: 48px; height: 2px; background: var(--acento); margin: 22px 0 26px; }
+h1, h2, h3, .serif { font-family: var(--f-serif); font-weight: 600; }
+h1 em, h2 em, h3 em, .serif em, .slide em {
+    font-family: var(--f-serif); font-style: italic; color: var(--acento); font-weight: inherit;
+}
+p em, li em, td em, .tres em { font-weight: 500; }
+.display { font-size: 168px; line-height: .96; letter-spacing: -0.02em; font-weight: 700; }
+.h1 { font-size: 100px; line-height: 1.06; letter-spacing: -0.015em; }
+.h2 { font-size: 62px; line-height: 1.1; letter-spacing: -0.01em; }
+.h3 { font-size: 36px; line-height: 1.2; font-weight: 500; }
+.lead { font-size: 30px; line-height: 1.5; color: var(--tenue); }
+.cuerpo-txt { font-size: 24px; line-height: 1.6; }
+.nota { font-family: var(--f-mono); font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--pista); }
+.num { font-family: var(--f-serif); font-weight: 600; letter-spacing: -0.02em; color: var(--acento); }
+
+/* Viñeta: raya larga en mono con el acento */
+.rayas { list-style: none; }
+.rayas li { display: grid; grid-template-columns: 1.3em 1fr; column-gap: .5em; }
+.rayas li::before { content: "—"; font-family: var(--f-mono); color: var(--acento); }
+
+/* Etiqueta con contorno (la "píldora" del sistema, sin redondeo) */
+.etiqueta {
+    display: inline-block; border: 1px solid var(--acento); color: var(--acento);
+    font-family: var(--f-mono); font-size: 14px; font-weight: 500; letter-spacing: .18em;
+    text-transform: uppercase; padding: 6px 12px;
+}
+
+/* Dato pendiente: se nota que falta (se edita con la tecla E) */
+.pendiente {
+    display: inline-block; font-family: var(--f-mono); font-weight: 400;
+    color: var(--pista); border: 1px dashed var(--pista); padding: 0 .3em;
+    letter-spacing: 0; font-style: normal;
+}
+
+/* ===========================================
+   MARCO DE NAVEGADOR (para capturas reales)
+   =========================================== */
+.navegador { border: 1px solid var(--borde); background: #0b1a20; }
+.navegador .url {
+    display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 16px;
+    border-bottom: 1px solid var(--borde); background: var(--petroleo-hondo);
+    font-family: var(--f-mono); font-size: 14px; letter-spacing: .06em; color: var(--texto-tenue-osc);
+}
+.slide.clara .navegador .url { background: #13323c; border-color: #13323c; }
+.slide.clara .navegador { border-color: #13323c; }
+.navegador .puntos { display: flex; gap: 7px; }
+.navegador .puntos i { width: 9px; height: 9px; border-radius: 50%; background: #3d6672; display: block; }
+.navegador .url .dir { flex: 1; padding: 4px 12px; background: rgba(255,255,255,0.05); }
+.navegador .url .dir b { color: var(--texto-calido); font-weight: 500; }
+.navegador img { display: block; width: 100%; height: auto; max-height: none; }
+
+/* ===========================================
+   ANIMACIONES DE ENTRADA (cortas, escalonadas)
+   =========================================== */
+.rv { opacity: 0; transform: translateY(22px); transition: opacity .6s var(--ease), transform .6s var(--ease); transition-delay: calc(var(--d, 0) * 90ms); }
+.rv-l { opacity: 0; transform: translateX(-28px); transition: opacity .6s var(--ease), transform .6s var(--ease); transition-delay: calc(var(--d, 0) * 90ms); }
+.slide.visible .rv, .slide.visible .rv-l { opacity: 1; transform: none; }
+.regla.rv { transform: scaleX(0); transform-origin: left; }
+.slide.visible .regla.rv { transform: scaleX(1); }
+
+/* ===========================================
+   01 · PORTADA
+   =========================================== */
+.portada .contenido { position: absolute; left: var(--pad-x); top: 150px; right: var(--pad-x); }
+.portada .display { color: var(--texto-calido); margin-top: 6px; }
+.portada .sub { font-family: var(--f-serif); font-size: 44px; line-height: 1.3; color: var(--texto-calido); margin-top: 44px; max-width: 1200px; font-weight: 400; }
+.portada .sub em { font-weight: 500; }
+.portada .linea { margin-top: 40px; }
+.portada .logos {
+    position: absolute; left: var(--pad-x); right: var(--pad-x); bottom: 70px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid var(--borde-osc); padding-top: 34px;
+}
+.par-logos { display: flex; align-items: center; gap: 44px; }
+.par-logos .bmx { height: 58px; display: block; }
+.par-logos .tec { height: 96px; display: block; }
+.par-logos .x { font-family: var(--f-serif); font-style: italic; font-size: 40px; color: var(--texto-pista-osc); }
+.oscura .par-logos img { filter: brightness(0) invert(1); }
+.marca-agua {
+    position: absolute; pointer-events: none; opacity: .07;
+    filter: brightness(0) invert(1);
+}
+
+/* ===========================================
+   02 · EL PROBLEMA
+   =========================================== */
+.problema .titular { max-width: 1380px; }
+.problema .lista { margin-top: 64px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 96px; row-gap: 0; max-width: 1500px; }
+.problema .lista li { font-size: 32px; line-height: 1.35; padding: 22px 0; border-top: 1px solid var(--borde); }
+
+/* ===========================================
+   03 · IMPACTO
+   =========================================== */
+.impacto .rejilla { display: grid; grid-template-columns: 760px 1fr; column-gap: 0; height: 100%; }
+.impacto .izq { padding-right: 80px; border-right: 1px solid var(--borde); display: flex; flex-direction: column; justify-content: center; }
+.impacto .grande { font-size: 300px; line-height: .9; }
+.impacto .grande small { font-size: 120px; }
+.impacto .der { padding-left: 80px; display: flex; flex-direction: column; justify-content: center; gap: 0; }
+.impacto .bloque { padding: 30px 0; border-top: 1px solid var(--borde); }
+.impacto .bloque:first-child { border-top: 0; padding-top: 0; }
+.impacto .bloque .dato { font-family: var(--f-serif); font-size: 48px; line-height: 1.15; margin-top: 10px; }
+.impacto .bloque p { font-size: 24px; line-height: 1.5; color: var(--tenue); margin-top: 10px; }
+
+/* ===========================================
+   04 · LA SOLUCIÓN EN UNA FRASE (sin armazón)
+   =========================================== */
+.frase .contenido { position: absolute; inset: 0; padding: 0 var(--pad-x); display: flex; flex-direction: column; justify-content: center; }
+.frase .h1 { font-size: 132px; line-height: 1.02; }
+.frase .tres { margin-top: 90px; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 56px; }
+.frase .tres div { border-top: 1px solid var(--borde); padding-top: 24px; font-size: 27px; line-height: 1.45; }
+.frase .tres .nota { display: block; margin-bottom: 12px; color: var(--acento); }
+
+/* ===========================================
+   05 · CÓMO FUNCIONA
+   =========================================== */
+.flujo .rejilla { display: grid; grid-template-columns: 560px 1fr; column-gap: 72px; align-items: start; }
+.pasos { list-style: none; margin-top: 34px; }
+.pasos li { display: grid; grid-template-columns: 56px 1fr; padding: 16px 0; border-top: 1px solid var(--borde); align-items: baseline; }
+.pasos li:last-child { border-bottom: 1px solid var(--borde); }
+.pasos .n { font-family: var(--f-mono); font-size: 16px; letter-spacing: .1em; color: var(--acento); }
+.pasos .t { font-family: var(--f-serif); font-size: 32px; font-weight: 600; }
+.pasos .d { display: block; font-size: 20px; color: var(--tenue); margin-top: 2px; font-family: var(--f-sans); font-weight: 400; }
+.flujo .navegador { align-self: center; }
+
+/* ===========================================
+   06 · ARQUITECTURA (diagrama propio en HTML)
+   =========================================== */
+.arq .cabeza { display: flex; justify-content: space-between; align-items: flex-end; }
+.arq .diagrama { margin-top: 40px; position: relative; }
+.capas { display: grid; grid-template-columns: 190px 48px 250px 48px 1fr 48px 300px 48px 250px; align-items: stretch; }
+.caja { border: 1px solid var(--borde-cla); background: rgba(255,255,255,0.35); padding: 20px 20px 22px; }
+.caja .donde { font-family: var(--f-mono); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--rojo-cla); }
+.caja .nom { font-family: var(--f-serif); font-size: 28px; font-weight: 600; line-height: 1.15; margin-top: 8px; }
+.caja .det { font-size: 18px; line-height: 1.45; color: var(--texto-tenue-cla); margin-top: 8px; }
+.caja.fuerte { border-top: 2px solid var(--rojo-cla); }
+.caja .grafo { border-top: 1px solid var(--borde-cla); margin-top: 14px; padding-top: 12px; }
+.caja .grafo b { font-family: var(--f-mono); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta); font-weight: 500; }
+.caja .grafo p { font-size: 18px; line-height: 1.4; color: var(--texto-tenue-cla); margin-top: 4px; }
+.caja .herr { font-family: var(--f-mono); font-size: 14px; line-height: 1.6; color: var(--texto-tenue-cla); margin-top: 10px; }
+.flecha { display: flex; align-items: center; justify-content: center; }
+.flecha svg { width: 40px; height: 14px; }
+.modelos { display: grid; grid-template-columns: 488px 48px 1fr 48px 300px 48px 250px; margin-top: 0; }
+.tail { grid-column: 5 / 6; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 0; }
+.tail .linea-v { width: 0; height: 44px; border-left: 1px dashed var(--rojo-cla); }
+.tail .t { font-family: var(--f-mono); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--rojo-cla); margin: 6px 0; }
+.franja { margin-top: 26px; display: flex; gap: 0; border-top: 1px solid var(--borde-cla); border-bottom: 1px solid var(--borde-cla); }
+.franja span { flex: 1; padding: 14px 0; font-family: var(--f-mono); font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: var(--texto-tenue-cla); text-align: center; border-left: 1px solid var(--borde-cla); }
+.franja span:first-child { border-left: 0; text-align: left; color: var(--rojo-cla); }
+
+/* ===========================================
+   07 · POR QUÉ (tabla decisión → por qué)
+   =========================================== */
+.tabla-dec { width: 100%; border-collapse: collapse; margin-top: 38px; }
+.tabla-dec td { border-top: 1px solid var(--borde); padding: 19px 0; vertical-align: baseline; }
+.tabla-dec tr:last-child td { border-bottom: 1px solid var(--borde); }
+.tabla-dec .n { width: 70px; font-family: var(--f-mono); font-size: 15px; color: var(--acento); letter-spacing: .1em; }
+.tabla-dec .dec { width: 640px; font-family: var(--f-serif); font-size: 31px; font-weight: 600; padding-right: 40px; }
+.tabla-dec .flecha-t { width: 60px; font-family: var(--f-mono); color: var(--pista); font-size: 22px; }
+.tabla-dec .pq { font-size: 25px; line-height: 1.45; color: var(--tenue); }
+
+/* ===========================================
+   08 · DISEÑO INICIAL → CONSTRUIDO
+   =========================================== */
+.evol .rejilla { display: grid; grid-template-columns: 940px 1fr; column-gap: 80px; margin-top: 44px; align-items: center; }
+.evol figure { border: 1px solid var(--borde-cla); background: #fff; padding: 14px; }
+.evol figure img { display: block; width: 100%; height: auto; opacity: .92; }
+.evol figcaption { margin-top: 14px; }
+.cambios { list-style: none; }
+.cambios li { border-top: 1px solid var(--borde); padding: 26px 0; }
+.cambios li:last-child { border-bottom: 1px solid var(--borde); }
+.cambios .de { font-family: var(--f-serif); font-size: 36px; font-weight: 600; }
+.cambios .de s { text-decoration: none; color: var(--texto-pista-cla); font-weight: 500; }
+.cambios .de .a { font-family: var(--f-mono); color: var(--acento); font-size: 26px; margin: 0 14px; }
+.cambios p { font-size: 22px; color: var(--tenue); margin-top: 8px; }
+
+/* ===========================================
+   09 · DEMO EN VIVO (lámina de sección)
+   =========================================== */
+.demo .izq { position: absolute; left: var(--pad-x); top: 0; bottom: 0; width: 600px; display: flex; flex-direction: column; justify-content: center; }
+.demo .numero { font-family: var(--f-mono); font-size: 18px; letter-spacing: .2em; color: var(--texto-pista-osc); }
+.demo .h1 { font-size: 118px; }
+.demo .url-grande { font-family: var(--f-mono); font-size: 24px; letter-spacing: .04em; color: var(--texto-calido); margin-top: 30px; border: 1px solid var(--borde-osc); padding: 12px 18px; align-self: flex-start; }
+.demo .recorrido { margin-top: 44px; counter-reset: r; list-style: none; }
+.demo .recorrido li { font-size: 24px; line-height: 1.4; padding: 10px 0; border-top: 1px solid var(--borde-osc); display: grid; grid-template-columns: 48px 1fr; color: var(--texto-calido); }
+.demo .recorrido li::before { counter-increment: r; content: "0" counter(r); font-family: var(--f-mono); font-size: 15px; color: var(--rojo-osc); letter-spacing: .1em; padding-top: 5px; }
+.demo .der { position: absolute; left: 840px; right: var(--pad-x); top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+.demo .der .navegador { border-color: var(--borde-osc); }
+
+/* ===========================================
+   10 · CADA HALLAZGO SE PUEDE VERIFICAR
+   =========================================== */
+.verif .rejilla { display: grid; grid-template-columns: 1150px 1fr; column-gap: 64px; margin-top: 34px; align-items: start; }
+.verif .captura { position: relative; }
+.resalte { position: absolute; border: 2px solid var(--rojo); background: rgba(255,27,68,0.08); pointer-events: none; }
+.marcador {
+    position: absolute; width: 36px; height: 36px; border-radius: 50%;
+    background: var(--rojo); color: #fff; font-family: var(--f-mono); font-weight: 500; font-size: 17px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 4px rgba(240,236,227,0.9);
+}
+.anot { list-style: none; }
+.anot li { display: grid; grid-template-columns: 60px 1fr; padding: 24px 0; border-top: 1px solid var(--borde); }
+.anot li:last-child { border-bottom: 1px solid var(--borde); }
+.anot .k { font-family: var(--f-mono); font-size: 22px; color: var(--acento); }
+.anot .t { font-family: var(--f-serif); font-size: 30px; font-weight: 600; line-height: 1.2; }
+.anot .d { font-size: 20px; line-height: 1.45; color: var(--tenue); margin-top: 8px; }
+.anot code { font-family: var(--f-mono); font-size: 17px; color: var(--tinta); background: var(--crema-alt); padding: 1px 6px; }
+
+/* ===========================================
+   11 · RESULTADOS MEDIDOS
+   =========================================== */
+.metricas { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 64px; row-gap: 46px; margin-top: 50px; }
+.metrica { border-top: 1px solid var(--borde); padding-top: 22px; }
+.metrica .num { font-size: 104px; line-height: 1; }
+.metrica .num small { font-size: 56px; }
+.metrica .et { font-size: 25px; line-height: 1.4; margin-top: 14px; }
+.metrica .sec { font-family: var(--f-mono); font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--pista); margin-top: 10px; }
+
+/* ===========================================
+   12 · SEGURIDAD Y USO RESPONSABLE
+   =========================================== */
+.columnas3 { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 0; margin-top: 44px; border-top: 1px solid var(--borde); }
+.columnas3 > div { padding: 30px 44px 10px; border-left: 1px solid var(--borde); }
+.columnas3 > div:first-child { padding-left: 0; border-left: 0; }
+.columnas3 > div:last-child { padding-right: 0; }
+.columnas3 .h3 { font-size: 38px; }
+.columnas3 .rayas { margin-top: 20px; }
+.columnas3 .rayas li { font-size: 22px; line-height: 1.42; padding: 9px 0; }
+.en-curso { margin-top: 30px; display: flex; align-items: center; gap: 28px; padding: 18px 0; border-top: 1px solid var(--borde); border-bottom: 1px solid var(--borde); font-size: 22px; }
+
+/* ===========================================
+   13 · VIABILIDAD Y COSTO
+   =========================================== */
+.costo .rejilla { display: grid; grid-template-columns: 470px 1fr; column-gap: 80px; margin-top: 40px; }
+.costo .piloto { border-right: 1px solid var(--borde); padding-right: 64px; }
+.costo .piloto .num { font-size: 132px; line-height: .95; }
+.costo .piloto .num small { font-size: 54px; }
+.costo .piloto p { font-size: 23px; line-height: 1.5; color: var(--tenue); margin-top: 18px; }
+.tabla-costo { width: 100%; border-collapse: collapse; }
+.tabla-costo th { font-family: var(--f-mono); font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: var(--pista); text-align: left; font-weight: 500; padding: 0 0 12px; border-bottom: 1px solid var(--borde); }
+.tabla-costo td { font-size: 23px; padding: 15px 0; border-bottom: 1px solid var(--borde); }
+.tabla-costo td.r, .tabla-costo th.r { text-align: right; }
+.tabla-costo td.r { font-family: var(--f-serif); font-weight: 600; font-size: 28px; }
+.tabla-costo tr.total td { font-family: var(--f-serif); font-weight: 600; font-size: 30px; border-bottom: 0; }
+.tabla-costo tr.total td.r { color: var(--acento); font-size: 40px; }
+.costo .alt { font-size: 22px; color: var(--tenue); margin-top: 18px; }
+.fases { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 28px; margin-top: 48px; }
+.fases div { border-top: 2px solid var(--acento); padding-top: 14px; font-size: 22px; line-height: 1.35; }
+.fases .nota { display: block; margin-bottom: 6px; }
+
+/* ===========================================
+   14 · CIERRE
+   =========================================== */
+.cierre .contenido { position: absolute; left: var(--pad-x); right: var(--pad-x); top: 110px; }
+.cierre .h2 { font-size: 72px; line-height: 1.12; max-width: 1520px; font-weight: 500; }
+.cierre .peticion { margin-top: 46px; font-size: 30px; line-height: 1.45; max-width: 1240px; color: var(--texto-calido); }
+.cierre .peticion .etiqueta { margin-right: 18px; vertical-align: 4px; }
+.cierre .base { position: absolute; left: var(--pad-x); right: var(--pad-x); bottom: 64px; display: grid; grid-template-columns: auto 1fr auto; align-items: end; column-gap: 64px; border-top: 1px solid var(--borde-osc); padding-top: 32px; }
+.cierre .gracias { font-family: var(--f-serif); font-style: italic; font-size: 96px; line-height: .9; color: var(--rojo-osc); font-weight: 500; }
+.cierre .equipo { font-size: 21px; line-height: 1.6; color: var(--texto-tenue-osc); }
+.cierre .equipo .url { font-family: var(--f-mono); font-size: 20px; color: var(--texto-calido); display: block; margin-bottom: 6px; letter-spacing: .04em; }
+
+/* ===========================================
+   CONTROLES FUERA DEL ESCENARIO
+   =========================================== */
+.deck-controls { display: flex; align-items: center; gap: 14px; font-family: var(--f-mono); font-size: 12px; letter-spacing: .16em; color: rgba(234,229,219,.55); }
+.progreso { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--rojo); z-index: 1000; transition: width .4s var(--ease); }
+
+/* Edición en línea (tecla E) */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 18px; left: 18px; z-index: 10001; opacity: 0; pointer-events: none;
+    transition: opacity .3s ease; font-family: var(--f-mono); font-size: 12px; letter-spacing: .14em;
+    text-transform: uppercase; background: var(--petroleo); color: var(--texto-calido);
+    border: 1px solid var(--rojo-osc); padding: 8px 12px; cursor: pointer;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+body.editando [contenteditable="true"] { outline: 1px dashed rgba(255,92,120,.6); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- =======================================================
+     01 · PORTADA
+     ======================================================= -->
+<section class="slide oscura portada" data-titulo="Portada">
+    <!-- NOTAS: Presentarse en 10 s y pasar al problema. -->
+    <img class="marca-agua" src="recursos/banamex-simbolo.png" alt="" style="width:760px; right:-170px; top:-150px;">
+    <div class="contenido">
+        <div class="kicker rv" style="--d:0">Demo · Revisión de facturas</div>
+        <div class="regla rv" style="--d:1"></div>
+        <h1 class="display rv" style="--d:2">Data Steward<br><em>Agéntico</em></h1>
+        <p class="sub rv" style="--d:3">Revisión de facturas con IA que recomienda. <em>La persona decide.</em></p>
+        <p class="nota linea rv" style="--d:4">Equipo 1 · Tecnológico de Monterrey × Banamex · 25 de noviembre de 2026</p>
+    </div>
+    <div class="logos rv" style="--d:5">
+        <div class="par-logos">
+            <img class="bmx" src="recursos/banamex-logo.svg" alt="Banamex">
+            <span class="x">×</span>
+            <img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey">
+        </div>
+        <span class="nota">dev.cem-steward.online</span>
+    </div>
+</section>
+
+<!-- =======================================================
+     02 · EL PROBLEMA
+     ======================================================= -->
+<section class="slide clara problema" data-titulo="El problema">
+    <div class="marco">
+        <header class="barra"><span class="seccion"><b>01</b> &nbsp;El problema</span><span class="cont">02 / 13</span></header>
+        <div class="cuerpo">
+            <div class="kicker rv" style="--d:0">Hoy, en cuentas por pagar</div>
+            <div class="regla rv" style="--d:1"></div>
+            <h2 class="h2 titular rv" style="--d:2">Revisar facturas a mano es <em>lento</em>, se escapan errores y <em>no deja rastro.</em></h2>
+            <ul class="rayas lista">
+                <li class="rv" style="--d:3">El total no cuadra con subtotal + IVA</li>
+                <li class="rv" style="--d:4">Tasa de IVA no válida</li>
+                <li class="rv" style="--d:5">Falta el RFC del emisor</li>
+                <li class="rv" style="--d:6">Factura duplicada</li>
+                <li class="rv" style="--d:7">Proveedor en la lista 69-B del SAT</li>
+            </ul>
+        </div>
+        <footer class="pie">
+            <span>Cada factura debe cumplir el CFF art. 29-A y el Anexo 20 del SAT</span>
+            <span class="comarca"><img class="bmx" src="recursos/banamex-logo.svg" alt="Banamex"><span class="sep"></span><img class="tec" src="recursos/tec-logo.svg" alt="Tec de Monterrey"></span>
+        </footer>
+    </div>
+</section>
+
+<!-- =======================================================
+     04 · LA SOLUCIÓN EN UNA FRASE
+     ======================================================= -->
+<section class="slide clara frase" data-titulo="La solución">
+    <div class="contenido">
+        <div class="kicker rv" style="--d:0">La solución, en una frase</div>
+        <div class="regla rv" style="--d:1"></div>
+        <h2 class="h1 rv" style="--d:2">El agente <em>recomienda.</em><br>La persona <em>decide.</em></h2>
+        <div class="tres">
+            <div class="rv" style="--d:3"><span class="nota">Evidencia</span>Cada hallazgo trae evidencia, regla y versión.</div>
+            <div class="rv" style="--d:4"><span class="nota">Rastro</span>Todo queda en la bitácora.</div>
+            <div class="rv" style="--d:5"><span class="nota">Límite</span>El agente no puede liberar pagos: <em>no existe esa herramienta.</em></div>
+        </div>
+    </div>
+</section>
+
+<!-- =======================================================
+     05 · CÓMO FUNCIONA
+     ======================================================= -->
+<section class="slide oscura flujo" data-titulo="Cómo funciona">
+    <div class="marco">
+        <header class="barra"><span class="seccion"><b>02</b> &nbsp;Cómo funciona</span><span class="cont">04 / 13</span></header>
+        <div class="cuerpo">
+            <div class="rejilla">
+                <div>
+                    <h2 class="h2 rv" style="--d:0">Seis pasos, <em>uno humano.</em></h2>
+                    <ol class="pasos">
+                        <li class="rv-l" style="--d:1"><span class="n">01</span><span class="t">Subir <span class="d">Archivo directo a S3</span></span></li>
+                        <li class="rv-l" style="--d:2"><span class="n">02</span><span class="t">Leer <span class="d">Qwen3-VL 4B, o XML CFDI con código (sin modelo)</span></span></li>
+                        <li class="rv-l" style="--d:3"><span class="n">03</span><span class="t">Validar <span class="d">21 reglas deterministas + políticas por RAG</span></span></li>
+                        <li class="rv-l" style="--d:4"><span class="n">04</span><span class="t">Explicar <span class="d">El redactor explica cada hallazgo</span></span></li>
+                        <li class="rv-l" style="--d:5"><span class="n">05</span><span class="t"><em>Decidir</em> <span class="d">El analista confirma o escala</span></span></li>
+                        <li class="rv-l" style="--d:6"><span class="n">06</span><span class="t">Auditar <span class="d">Todo queda en la bitácora</span></span></li>
+                    </ol>
+                </div>
+                <div class="navegador rv" style="--d:3">
+                    <div class="url"><span class="puntos"><i></i><i></i><i></i></span><span class="dir">https://<b>dev.cem-steward.online</b>/subir</span></div>
+                    <img src="recursos/captura-subir-caso.png" alt="Pantalla para subir un caso: XML, PDF, JPG o PNG">
+                </div>
+            </div>
+        </div>
+        <footer class="pie">
+            <span>Formatos: XML · PDF · JPG · PNG</span>
+            <span class="comarca"><img class="bmx blanco" src="recursos/banamex-logo.svg" alt="Banamex"><span class="sep"></span><img class="tec blanco" src="recursos/tec-logo.svg" alt="Tec de Monterrey"></span>
+        </footer>
+    </div>
+</section>
+
+<!-- =======================================================
+     06 · ARQUITECTURA (actual, dibujada en HTML)
+     ======================================================= -->
+<section class="slide clara arq" data-titulo="Arquitectura">
+    <div class="marco">
+        <header class="barra"><span class="seccion"><b>03</b> &nbsp;Arquitectura</span><span class="cont">05 / 13</span></header>
+        <div class="cuerpo">
+            <div class="cabeza">
+                <h2 class="h2 rv" style="--d:0">El modelo <em>nunca toca la base.</em></h2>
+                <span class="etiqueta rv" style="--d:1">dev.cem-steward.online</span>
+            </div>
+            <div class="diagrama">
+                <div class="capas">
+                    <div class="caja rv" style="--d:1"><div class="donde">Usuario</div><div class="nom">Analista</div><div class="det">Navegador</div></div>
+                    <div class="flecha rv" style="--d:2"><svg viewBox="0 0 40 14"><path d="M0 7h36M30 1l7 6-7 6" fill="none" stroke="#7F878B" stroke-width="1.5"/></svg></div>
+                    <div class="caja rv" style="--d:2"><div class="donde">Vercel</div><div class="nom">Frontend</div><div class="det">React (Vite)</div></div>
+                    <div class="flecha rv" style="--d:3"><svg viewBox="0 0 40 14"><path d="M0 7h36M30 1l7 6-7 6" fill="none" stroke="#7F878B" stroke-width="1.5"/></svg></div>
+                    <div class="caja fuerte rv" style="--d:3"><div class="donde">EC2 · Docker Compose · Caddy (HTTPS)</div><div class="nom">API FastAPI + LangGraph</div>
+                        <div class="grafo"><b>Grafo de casos</b><p>extractor → validador → redactor, con pausa (checkpoint) para la decisión humana</p></div>
+                        <div class="grafo"><b>Grafo del chat</b><p>agente que planea: el modelo elige la herramienta, el código valida, el modelo redacta solo con el resultado</p></div>
+                    </div>
+                    <div class="flecha rv" style="--d:4"><svg viewBox="0 0 40 14"><path d="M0 7h36M30 1l7 6-7 6" fill="none" stroke="#7F878B" stroke-width="1.5"/></svg></div>
+                    <div class="caja fuerte rv" style="--d:4"><div class="donde">EC2 · identidad firmada</div><div class="nom">Servidor MCP</div><div class="det">8 herramientas de solo lectura</div>
+                        <div class="herr">consultar_caso<br>buscar_facturas<br>consultar_bitacora<br>buscar_politicas<br>consultar_glosario<br>consultar_calidad<br>obtener_metrica<br>extraer_campos_factura</div>
+                    </div>
+                    <div class="flecha rv" style="--d:5"><svg viewBox="0 0 40 14"><path d="M0 7h36M30 1l7 6-7 6" fill="none" stroke="#7F878B" stroke-width="1.5"/></svg></div>
+                    <div class="rv" style="--d:5; display:flex; flex-direction:column; gap:16px;">
+                        <div class="caja" style="flex:1"><div class="donde">AWS RDS</div><div class="nom">PostgreSQL + pgvector</div><div class="det">Datos, bitácora, embeddings y seguridad por fila</div></div>
+                        <div class="caja" style="flex:1"><div class="donde">AWS S3</div><div class="nom">Archivos</div><div class="det">Subida directa con URL prefirmada</div></div>
+                    </div>
+                </div>
+                <div class="modelos">
+                    <div></div><div></div>
+                    <div class="tail rv" style="--d:6; grid-column: 3 / 4;">
+                        <div class="linea-v"></div><div class="t">Tailscale</div><div class="linea-v" style="height:10px"></div>
+                    </div>
+                </div>
+                <div class="caja rv" style="--d:6; margin-left:488px; width:820px; display:flex; align-items:baseline; gap:28px; padding:16px 22px;">
+                    <div><div class="donde">Laptops del equipo con GPU · Ollama</div><div class="nom" style="font-size:26px">Modelos locales</div></div>
+                    <div class="herr" style="margin-top:0">qwen3-vl:4b-instruct · visión y chat<br>embeddinggemma:300m · embeddings</div>
+                </div>
+                <div class="franja rv" style="--d:7">
+                    <span>CI/CD</span><span>Terraform</span><span>GitHub Actions</span><span>Imágenes en GHCR</span><span>tarea → dev → main</span>
+                </div>
+            </div>
+        </div>
+        <footer class="pie">
+            <span>Arquitectura actual · noviembre 2026</span>
+            <span class="comarca"><img class="bmx" src="recursos/banamex-logo.svg" alt="Banamex"><span class="sep"></span><img class="tec" src="recursos/tec-logo.svg" alt="Tec de Monterrey"></span>
+        </footer>
+    </div>
+</section>
+
+<!-- =======================================================
+     07 · POR QUÉ LA DISEÑAMOS ASÍ
+     ======================================================= -->
+<section class="slide oscura" data-titulo="Por qué así">
+    <div class="marco">
+        <header class="barra"><span class="seccion"><b>04</b> &nbsp;Decisiones de diseño</span><span class="cont">06 / 13</span></header>
+        <div class="cuerpo">
+            <h2 class="h2 rv" style="--d:0">Por qué la diseñamos <em>así.</em></h2>
+            <table class="tabla-dec">
+                <tr class="rv" style="--d:1"><td class="n">01</td><td class="dec">Reglas en código, no en el modelo</td><td class="flecha-t">→</td><td class="pq">Resultados repetibles y auditables (<em>39/39</em> en evaluación).</td></tr>
+                <tr class="rv" style="--d:2"><td class="n">02</td><td class="dec">Datos solo a través del MCP</td><td class="flecha-t">→</td><td class="pq">El modelo nunca toca la base; cada llamada lleva la identidad del usuario.</td></tr>
+                <tr class="rv" style="--d:3"><td class="n">03</td><td class="dec">Modelos locales</td><td class="flecha-t">→</td><td class="pq">Las facturas no salen de la infraestructura; sin costo por token.</td></tr>
+                <tr class="rv" style="--d:4"><td class="n">04</td><td class="dec">Qwen3-VL en lugar de Gemma3</td><td class="flecha-t">→</td><td class="pq">Se eligió por medición: <em>95.8 %</em> contra 68.3 % de precisión.</td></tr>
+                <tr class="rv" style="--d:5"><td class="n">05</td><td class="dec">El modelo planea, el código valida</td><td class="flecha-t">→</td><td class="pq">El asistente no inventa datos: solo redacta con lo que devuelve la herramienta.</td></tr>
+                <tr class="rv" style="--d:6"><td class="n">06</td><td class="dec">Pausa para la decisión humana</td><td class="flecha-t">→</td><td class="pq">El grafo se detiene hasta que el analista decide.</td></tr>
+            </table>
+        </div>
+        <footer class="pie">
+            <span>Decisión → por qué</span>
+            <span class="comarca"><img class="bmx blanco" src="recursos/banamex-logo.svg" alt="Banamex"><span class="sep"></span><img class="tec blanco" src="recursos/tec-logo.svg" alt="Tec de Monterrey"></span>
+        </footer>
+    </div>
+</section>
+
+<!-- =======================================================
+     08 · DISEÑO INICIAL → LO QUE CONSTRUIMOS
+     ======================================================= -->
+<section class="slide clara evol" data-titulo="Evolución">
+    <div class="marco">
+        <header class="barra"><span class="seccion"><b>05</b> &nbsp;Evolución</span><span class="cont">07 / 13</span></header>
+        <div class="cuerpo">
+            <h2 class="h2 rv" style="--d:0">Diseño inicial → <em>lo que construimos.</em></h2>
+            <div class="rejilla">
+                <div class="rv" style="--d:1">
+                    <figure><img src="recursos/arquitectura.webp" alt="Diagrama del diseño inicial con ALB, Auto Scaling Group, Cognito, Nginx y LSTM"></figure>
+                    <figcaption class="nota">Diseño inicial (octubre)</figcaption>
+                </div>
+                <ul class="cambios">
+                    <li class="rv" style="--d:2"><div class="de"><s>ALB</s><span class="a">→</span>Caddy con IP elástica</div><p>Ahorro de créditos.</p></li>
+                    <li class="rv" style="--d:3"><div class="de"><s>LSTM</s><span class="a">→</span>eliminada</div><p>Cambio de alcance del socio formador.</p></li>
+                    <li class="rv" style="--d:4"><div class="de"><s>Gemma3</s><span class="a">→</span>Qwen3-VL</div><p>Decidido por medición.</p></li>
+                </ul>
+            </div>
+        </div>
+        <footer class="pie">
+            <span>Tres cambios, cada uno con su razón</span>
+            <span class="comarca"><img class="bmx" src="recursos/banamex-logo.svg" alt="Banamex"><span class="sep"></span><img class="tec" src="recursos/tec-logo.svg" alt="Tec de Monterrey"></span>
+        </footer>
+    </div>
+</section>
+
+<!-- =======================================================
+     09 · DEMO EN VIVO (sección, sin armazón)
+     ======================================================= -->
+<section class="slide oscura demo" data-titulo="Demo en vivo">
+    <!-- NOTAS: Usar facturas que no se hayan subido (R-015 marca duplicados). Plan B: video de respaldo. -->
+    <div class="izq">
+        <div class="numero rv" style="--d:0">06 &nbsp;/&nbsp; SECCIÓN</div>
+        <div class="regla rv" style="--d:1"></div>
+        <h2 class="h1 rv" style="--d:2">Demo<br><em>en vivo</em></h2>
+        <div class="url-grande rv" style="--d:3">dev.cem-steward.online</div>
+        <ol class="recorrido">
+            <li class="rv" style="--d:4">Factura correcta</li>
+            <li class="rv" style="--d:5">Total que no cuadra</li>
+            <li class="rv" style="--d:6">Campo faltante</li>
+            <li class="rv" style="--d:7">Decisión y bitácora</li>
+            <li class="rv" style="--d:8">Preguntas al asistente</li>
+        </ol>
+    </div>
+    <div class="der">
+        <div class="navegador rv" style="--d:3">
+            <div class="url"><span class="puntos"><i></i><i></i><i></i></span><span class="dir">https://<b>dev.cem-steward.online</b>/casos</span></div>
+            <img src="recursos/captura-bandeja-chat.png" alt="Bandeja de casos con el asistente abierto">
+        </div>
+    </div>
+</section>
+
+<!-- =======================================================
+     10 · CADA HALLAZGO SE PUEDE VERIFICAR
+     ======================================================= -->
+<section class="slide clara verif" data-titulo="Verificable">
+    <div class="marco">
+        <header class="barra"><span class="seccion"><b>07</b> &nbsp;Evidencia</span><span class="cont">09 / 13</span></header>
+        <div class="cuerpo">
+            <h2 class="h2 rv" style="--d:0">Cada hallazgo <em>se puede verificar.</em></h2>
+            <div class="rejilla">
+                <div class="captura rv" style="--d:1">
+                    <div class="navegador">
+                        <div class="url"><span class="puntos"><i></i><i></i><i></i></span><span class="dir">https://<b>dev.cem-steward.online</b>/casos/F-1115</span></div>
+                        <img src="recursos/captura-detalle-hallazgos.png" alt="Detalle del caso: documento original y hallazgos con regla, versión y política">
+                    </div>
+                    <span class="resalte" style="left:217px; top:120px; width:410px; height:394px; background:none;"></span>
+                    <span class="resalte" style="left:658px; top:553px; width:374px; height:37px;"></span>
+                    <span class="resalte" style="left:658px; top:594px; width:374px; height:22px;"></span>
+                    <span class="marcador" style="left:180px; top:102px;">1</span>
+                    <span class="marcador" style="left:612px; top:550px;">2</span>
+                    <span class="marcador" style="left:612px; top:590px;">3</span>
+                </div>
+                <ol class="anot">
+                    <li class="rv" style="--d:2"><span class="k">1</span><div><div class="t">Documento original al lado</div><div class="d">El analista compara lo leído con la factura antes de decidir.</div></div></li>
+                    <li class="rv" style="--d:3"><span class="k">2</span><div><div class="t">Regla y versión</div><div class="d"><code>R-011 v2.0 · P-002 v3.0 §4</code><br>IVA de 10 %: tasa no admitida.</div></div></li>
+                    <li class="rv" style="--d:4"><span class="k">3</span><div><div class="t">Factura duplicada detectada</div><div class="d"><code>R-015</code> · el archivo es idéntico al de otro caso.</div></div></li>
+                </ol>
+            </div>
+        </div>
+        <footer class="pie">
+            <span>Hallazgo = evidencia + regla + versión + política</span>
+            <span class="comarca"><img class="bmx" src="recursos/banamex-logo.svg" alt="Banamex"><span class="sep"></span><img class="tec" src="recursos/tec-logo.svg" alt="Tec de Monterrey"></span>
+        </footer>
+    </div>
+</section>
+
+<!-- =======================================================
+     11 · RESULTADOS MEDIDOS
+     ======================================================= -->
+<section class="slide oscura" data-titulo="Resultados">
+    <div class="marco">
+        <header class="barra"><span class="seccion"><b>08</b> &nbsp;Resultados medidos</span><span class="cont">10 / 13</span></header>
+        <div class="cuerpo">
+            <h2 class="h2 rv" style="--d:0">Lo que <em>medimos.</em></h2>
+            <div class="metricas">
+                <div class="metrica rv" style="--d:1"><div class="num">95.8<small> %</small></div><div class="et">Precisión de lectura (Qwen3-VL, 39 facturas)</div><div class="sec">Gemma3: 68.3 %</div></div>
+                <div class="metrica rv" style="--d:2"><div class="num">91.3<small> %</small></div><div class="et">Recuperación de campos</div><div class="sec">Qwen3-VL · 39 facturas</div></div>
+                <div class="metrica rv" style="--d:3"><div class="num">16<small> s</small></div><div class="et">De punta a punta por factura</div><div class="sec">5 s con XML CFDI</div></div>
+                <div class="metrica rv" style="--d:4"><div class="num">94<small> %</small></div><div class="et">Acierto@1 del buscador de políticas</div><div class="sec">97 % @5</div></div>
+                <div class="metrica rv" style="--d:5"><div class="num">39/39</div><div class="et">Casos del validador correctos</div><div class="sec">21 reglas deterministas</div></div>
+                <div class="metrica rv" style="--d:6"><div class="num">8/8</div><div class="et">Preguntas del asistente con fuente</div><div class="sec">en 2 a 5 s</div></div>
+            </div>
+        </div>
+        <footer class="pie">
+            <span>Datos sintéticos · 39 facturas de evaluación</span>
+            <span class="comarca"><img class="bmx blanco" src="recursos/banamex-logo.svg" alt="Banamex"><span class="sep"></span><img class="tec blanco" src="recursos/tec-logo.svg" alt="Tec de Monterrey"></span>
+        </footer>
+    </div>
+</section>
+
+<!-- =======================================================
+     12 · SEGURIDAD Y USO RESPONSABLE
+     ======================================================= -->
+<section class="slide clara" data-titulo="Seguridad">
+    <div class="marco">
+        <header class="barra"><span class="seccion"><b>09</b> &nbsp;Seguridad y uso responsable</span><span class="cont">11 / 13</span></header>
+        <div class="cuerpo">
+            <h2 class="h2 rv" style="--d:0">Seguridad y <em>uso responsable.</em></h2>
+            <div class="columnas3">
+                <div class="rv" style="--d:1">
+                    <h3 class="h3">Alucinaciones</h3>
+                    <ul class="rayas">
+                        <li>Los datos solo salen de herramientas</li>
+                        <li>Reglas deterministas</li>
+                        <li>Cada respuesta cita su fuente y versión</li>
+                        <li>Sin confianza suficiente → revisión humana</li>
+                    </ul>
+                </div>
+                <div class="rv" style="--d:2">
+                    <h3 class="h3">Privacidad</h3>
+                    <ul class="rayas">
+                        <li>Seguridad por fila: cada analista ve solo sus entidades</li>
+                        <li>RFC enmascarado</li>
+                        <li>El rol sale de la sesión, no del texto (“soy administrador” no funciona)</li>
+                        <li>Modelos locales · solo datos sintéticos</li>
+                    </ul>
+                </div>
+                <div class="rv" style="--d:3">
+                    <h3 class="h3">Regulación</h3>
+                    <ul class="rayas">
+                        <li>Reglas basadas en CFF 29-A, Anexo 20 y lista 69-B</li>
+                        <li>Bitácora de cada paso y decisión</li>
+                        <li>Ninguna herramienta puede liberar pagos</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="en-curso rv" style="--d:4"><span class="etiqueta">En curso</span><span>Login con Cognito y JWT</span><span style="color:var(--pista)">·</span><span>Prueba de instrucciones inyectadas en documentos</span></div>
+        </div>
+        <footer class="pie">
+            <span>Gobernanza basada en DAMA-DMBOK</span>
+            <span class="comarca"><img class="bmx" src="recursos/banamex-logo.svg" alt="Banamex"><span class="sep"></span><img class="tec" src="recursos/tec-logo.svg" alt="Tec de Monterrey"></span>
+        </footer>
+    </div>
+</section>
+
+<!-- =======================================================
+     13 · VIABILIDAD Y COSTO
+     ======================================================= -->
+<section class="slide oscura costo" data-titulo="Viabilidad">
+    <div class="marco">
+        <header class="barra"><span class="seccion"><b>10</b> &nbsp;Viabilidad y costo</span><span class="cont">12 / 13</span></header>
+        <div class="cuerpo">
+            <h2 class="h2 rv" style="--d:0">Viable hoy, <em>escalable mañana.</em></h2>
+            <div class="rejilla">
+                <div class="piloto rv" style="--d:1">
+                    <div class="kicker">Piloto en AWS · 2 semanas</div>
+                    <div class="num" style="margin-top:18px">11–13<small> USD</small></div>
+                    <p>Costo real del 17 al 30 de noviembre, con alertas de presupuesto en 8, 14 y 20 USD.</p>
+                </div>
+                <div class="rv" style="--d:2">
+                    <table class="tabla-costo">
+                        <tr><th>Producción · componente</th><th>Supuesto</th><th class="r">USD/mes aprox.</th></tr>
+                        <tr><td>GPU para modelos (g5.xlarge)</td><td>10 h × 22 días</td><td class="r">≈ 220</td></tr>
+                        <tr><td>API y MCP (EC2 t3.medium)</td><td>24/7</td><td class="r">≈ 30</td></tr>
+                        <tr><td>PostgreSQL (RDS pequeño) + S3</td><td>24/7</td><td class="r">≈ 25</td></tr>
+                        <tr class="total"><td>Total</td><td></td><td class="r">≈ 275</td></tr>
+                    </table>
+                    <p class="alt">Estimación con precios públicos de AWS, por validar. Alternativa: los mismos modelos en servidores propios del banco <em>(los datos no salen).</em></p>
+                </div>
+            </div>
+            <div class="fases">
+                <div class="rv" style="--d:3"><span class="nota">Fase 1</span>Piloto controlado con analistas</div>
+                <div class="rv" style="--d:4"><span class="nota">Fase 2</span>Línea base y metas</div>
+                <div class="rv" style="--d:5"><span class="nota">Fase 3</span>Integración con el ERP</div>
+                <div class="rv" style="--d:6"><span class="nota">Fase 4</span>Producción</div>
+            </div>
+        </div>
+        <footer class="pie">
+            <span>Costos en USD</span>
+            <span class="comarca"><img class="bmx blanco" src="recursos/banamex-logo.svg" alt="Banamex"><span class="sep"></span><img class="tec blanco" src="recursos/tec-logo.svg" alt="Tec de Monterrey"></span>
+        </footer>
+    </div>
+</section>
+
+<!-- =======================================================
+     14 · CIERRE: MENSAJE PARA EL CHIEF
+     ======================================================= -->
+<section class="slide oscura cierre" data-titulo="Cierre">
+    <!-- NOTAS: Cerrar con la petición concreta: piloto con analistas de cuentas por pagar y facturas reales autorizadas. -->
+    <img class="marca-agua" src="recursos/banamex-simbolo.png" alt="" style="width:620px; right:-120px; top:-120px;">
+    <div class="contenido">
+        <div class="kicker rv" style="--d:0">Para el Chief</div>
+        <div class="regla rv" style="--d:1"></div>
+        <h2 class="h2 rv" style="--d:2">Cada factura revisada en segundos, con evidencia y rastro de auditoría. <em>La IA no decide: ayuda a decidir mejor.</em></h2>
+        <p class="peticion rv" style="--d:3"><span class="etiqueta">Petición</span>Un piloto con analistas de cuentas por pagar y facturas reales autorizadas.</p>
+    </div>
+    <div class="base rv" style="--d:4">
+        <div class="gracias">Gracias</div>
+        <div class="equipo">
+            <span class="url">dev.cem-steward.online</span>
+            Equipo 1 · Juan Pablo, Iris, Mario, Carlos Delgado, Carlos Ramos, Yael y Mauricio
+        </div>
+        <div class="par-logos">
+            <img class="bmx" src="recursos/banamex-logo.svg" alt="Banamex" style="height:50px">
+            <span class="x">×</span>
+            <img class="tec" src="recursos/tec-logo.svg" alt="Tecnológico de Monterrey" style="height:84px">
+        </div>
+    </div>
+</section>
+
+</main>
+</div>
+
+<!-- Controles fuera del escenario -->
+<div class="deck-controls" aria-hidden="true"><span id="contador" hidden></span></div>
+<div class="progreso" id="progreso"></div>
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Modo edición (E)">Editar</button>
+
+<script>
+/* ===========================================
+   CONTROLADOR DE LA PRESENTACIÓN
+   Escala el escenario 1920×1080, navegación por teclado,
+   rueda y gesto táctil; contador y barra de progreso.
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = document.querySelectorAll('.slide');
+        this.stage = document.getElementById('deckStage');
+        this.contador = document.getElementById('contador');
+        this.progreso = document.getElementById('progreso');
+        this.actual = 0;
+        this.bloqueoRueda = false;
+        this.escalar();
+        window.addEventListener('resize', () => this.escalar());
+        this.teclado();
+        this.tactil();
+        this.rueda();
+        this.mostrar(0);
+    }
+    escalar() {
+        const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        const x = (window.innerWidth - 1920 * f) / 2;
+        const y = (window.innerHeight - 1080 * f) / 2;
+        this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+    }
+    teclado() {
+        document.addEventListener('keydown', (e) => {
+            if (e.target.isContentEditable) return;
+            if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); this.mostrar(this.actual + 1); }
+            if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.mostrar(this.actual - 1); }
+            if (e.key === 'Home') this.mostrar(0);
+            if (e.key === 'End') this.mostrar(this.slides.length - 1);
+        });
+    }
+    tactil() {
+        let x0 = null;
+        document.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            if (Math.abs(dx) > 50) this.mostrar(this.actual + (dx < 0 ? 1 : -1));
+            x0 = null;
+        });
+    }
+    rueda() {
+        document.addEventListener('wheel', (e) => {
+            if (this.bloqueoRueda || Math.abs(e.deltaY) < 20) return;
+            this.bloqueoRueda = true;
+            this.mostrar(this.actual + (e.deltaY > 0 ? 1 : -1));
+            setTimeout(() => { this.bloqueoRueda = false; }, 700);
+        }, { passive: true });
+    }
+    mostrar(i) {
+        this.actual = Math.max(0, Math.min(i, this.slides.length - 1));
+        this.slides.forEach((s, k) => {
+            s.classList.toggle('active', k === this.actual);
+            s.classList.toggle('visible', k === this.actual);
+        });
+        const n = this.slides.length;
+        this.contador.textContent = String(this.actual + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');
+        this.progreso.style.width = ((this.actual + 1) / n * 100) + '%';
+    }
+}
+const deck = new SlidePresentation();
+
+/* ===========================================
+   EDICIÓN EN LÍNEA (tecla E o esquina superior izquierda)
+   Guarda en localStorage del navegador.
+   =========================================== */
+const editor = {
+    isActive: false,
+    clave: 'ds-agentico-v1-signal-13',
+    selector: '.slide h1, .slide h2, .slide h3, .slide p, .slide li, .slide td, .slide th, .kicker, .nota, .pendiente, .etiqueta, .caja .nom, .caja .det, .anot .t, .anot .d, .metrica .et, .metrica .sec',
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editando', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        document.querySelectorAll(this.selector).forEach(el => el.contentEditable = this.isActive ? 'true' : 'false');
+        if (!this.isActive) this.guardar();
+    },
+    guardar() {
+        try { localStorage.setItem(this.clave, document.getElementById('deckStage').innerHTML); } catch (e) {}
+    },
+    cargar() {
+        try {
+            const html = localStorage.getItem(this.clave);
+            if (html) { document.getElementById('deckStage').innerHTML = html; deck.slides = document.querySelectorAll('.slide'); deck.mostrar(0); }
+        } catch (e) {}
+    }
+};
+editor.cargar();
+document.getElementById('editToggle').addEventListener('click', () => editor.toggleEditMode());
+const hotzone = document.querySelector('.edit-hotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+document.addEventListener('keydown', (e) => {
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggleEditMode();
+    if (e.key === 'Escape' && editor.isActive) editor.toggleEditMode();
+});
+document.addEventListener('input', () => { if (editor.isActive) editor.guardar(); });
+</script>
+</body>
+</html>

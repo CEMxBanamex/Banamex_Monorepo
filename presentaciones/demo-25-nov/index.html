@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Versiones de la demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f6f1e8; --ink: #003746; --muted: #5b6e72; --red: #e5133a; --card: #fffdf8; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', sans-serif; padding: 48px 16px; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 36px; }
+  p.sub { color: var(--muted); margin: 8px 0 32px; font-size: 17px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 24px; }
+  a.card { display: block; background: var(--card); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; border: 1px solid rgba(0,55,70,.15); transition: transform .2s, box-shadow .2s; }
+  a.card:hover { transform: translateY(-3px); box-shadow: 0 16px 32px -16px rgba(0,55,70,.4); }
+  a.card img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+  .info { padding: 16px 18px 20px; }
+  .info b { font-size: 19px; } .info span { color: var(--red); font-weight: 700; margin-right: 6px; }
+  .info p { color: var(--muted); font-size: 15px; margin-top: 6px; line-height: 1.45; }
+  footer { margin-top: 36px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Data Steward Agéntico · versiones de la demo</h1>
+  <p class="sub">Mismo contenido (13 láminas) en cinco estilos. Haz clic para abrir; navega con las flechas.</p>
+  <div class="grid">
+    <a class="card" href="version-1-signal.html"><img src="miniaturas/v1.jpg" alt=""><div class="info"><span>1</span><b>Signal</b><p>Institucional y sobria: serif, láminas que alternan petróleo y crema, rojo Banamex como único acento.</p></div></a>
+    <a class="card" href="version-2-blue-professional.html"><img src="miniaturas/v2.jpg" alt=""><div class="info"><span>2</span><b>Blue Professional</b><p>Corporativa y clara: tarjetas, azul del Tec, barras de métricas animadas.</p></div></a>
+    <a class="card" href="version-3-swiss.html"><img src="miniaturas/v3.jpg" alt=""><div class="info"><span>3</span><b>Swiss</b><p>Retícula suiza, tipografía enorme y bloques rojos a sangre. La más audaz.</p></div></a>
+    <a class="card" href="version-4-consola.html"><img src="miniaturas/v4.jpg" alt=""><div class="info"><span>4</span><b>Consola</b><p>Oscura, con la paleta de la app: se siente como el producto que se va a demostrar.</p></div></a>
+    <a class="card" href="version-5-informe.html"><img src="miniaturas/v5.jpg" alt=""><div class="info"><span>5</span><b>Informe</b><p>Editorial en papel cálido: titulares serif en itálica, tinta petróleo y rojo.</p></div></a>
+  </div>
+  <footer>Tecla <b>E</b>: editar texto · <b>Ctrl+S</b>: descargar la copia editada (guárdala junto a la carpeta <code>recursos/</code>).<br>Las notas del presentador están como comentarios <code>&lt;!-- NOTAS --&gt;</code> en cada lámina.</footer>
+</main>
+</body>
+</html>
