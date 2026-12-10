@@ -1,3 +1,3 @@
-langgraph==1.2.20
+langgraph==1.2.25
 pypdfium2==5.15.2
 defusedxml==0.7.1
