@@ -3,7 +3,7 @@
 #   docker build -f backend/Dockerfile -t dsa-backend .
 
 # --- Etapa 1: dependencias en un entorno virtual ---
-FROM python:3.12-slim-bookworm AS dependencias
+FROM python:3.13-slim-bookworm AS dependencias
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
@@ -16,7 +16,7 @@ COPY mcp/requirements.txt /tmp/req/mcp.txt
 RUN pip install --no-cache-dir -r /tmp/req/datos.txt -r /tmp/req/grafo.txt -r /tmp/req/backend.txt -r /tmp/req/mcp.txt
 
 # --- Etapa 2: imagen final, sin herramientas de build y con usuario sin privilegios ---
-FROM python:3.12-slim-bookworm AS final
+FROM python:3.13-slim-bookworm AS final
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
