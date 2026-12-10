@@ -34,8 +34,8 @@ jobs:
       CHAT_DATABASE_URL_PRUEBAS: postgresql+psycopg://postgres:prueba-local@localhost:5432/historial_pruebas
       PYTHONPATH: ${{ github.workspace }}/datos
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: pip install -r datos/requirements.txt -r backend/requirements.txt -r backend/grafo_casos/requirements.txt -r mcp/requirements.txt ruff==0.14.0
